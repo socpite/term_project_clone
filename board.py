@@ -1,4 +1,5 @@
-from classes import Polygon, Vec, Button, DrawObject, Anchor, Oval, getTime, Shape
+from classes import Polygon, Vec, Button, DrawObject, Anchor, Oval, getTime, Shape, Image
+from typing import Literal 
 from animation import LinearAnimation
 from cmu_graphics.shape_logic import RGB
 from dataclasses import dataclass
@@ -8,9 +9,9 @@ class TileShape(Polygon):
         print(anchor)
         super().__init__(
             [vec, Vec(vec.x * 2, 0), Vec(vec.x, -vec.y), Vec(0, 0)], 
-            color="green",
+            color="yellow",
             borderColor="black", 
-            borderWidth=0.1, 
+            borderWidth=1, 
             anchor = anchor
         )
 
@@ -26,14 +27,14 @@ class TileHopAnimation(LinearAnimation):
     def transfunc(self, x):
         return 2/(-(x**0.3) - 1) + 2
 
-def playHopAnimation(tile: DrawObject):
-    TileHopAnimation(tile, getTime(), endTime=getTime()+0.1, direction=Vec(0, 0.3))
-    TileHopAnimation(tile, getTime()+0.1, endTime=getTime()+0.2, direction=Vec(0, -0.3))
+def playHopAnimation(tile: DrawObject, dist: float = 5.0):
+    TileHopAnimation(tile, getTime(), endTime=getTime()+0.1, direction=Vec(0, dist))
+    TileHopAnimation(tile, getTime()+0.1, endTime=getTime()+0.2, direction=Vec(0, -dist))
 
 
 class OvalIndicator(Oval):
-    def __init__(self, vec: Vec, color: RGB | str = "lightblue", thickness: float = 0.3, anchor: Anchor = Anchor(), hidden: bool = False):
-        super().__init__(Vec(0, 0), vec.x, vec.y, anchor, None, color, thickness, hidden)
+    def __init__(self, vec: Vec, color: RGB | str = "lightblue", thickness: float = 3, anchor: Anchor = Anchor(), hidden: bool = False, zLayer = 2):
+        super().__init__(Vec(0, 0), vec.x, vec.y, anchor, None, color, thickness, hidden, zLayer=zLayer)
 
 @dataclass
 class UnitStats:
@@ -44,24 +45,37 @@ class UnitStats:
 
 class Unit(DrawObject):
     def __init__(self, 
-        sprite: Shape | DrawObject = Polygon([Vec(-1, 0), Vec(1, 0), Vec(1, 2), Vec(-1, 2)]), 
+        sprite: Shape | DrawObject = Polygon([Vec(-10, 0), Vec(10, 0), Vec(10, 20), Vec(-10, 20)]), 
         stats = UnitStats(), 
         anchor: Anchor = Anchor(),
-        zLayer: int = 1
+        zLayer: int = 3
     ):
         super().__init__([sprite], anchor)
         self.stats = stats
         self.setZLayer(zLayer)
 
+type AllTerrain = Literal["mountain", "grass"]
+
+class Terrain(Image):
+    def __init__(self, anchor = Anchor(), id: AllTerrain = "grass", zLayer = 1):
+        super().__init__("assests/" + id + ".png", zLayer = zLayer, anchor = anchor, name = id)
+
+    def changeId(self, id: AllTerrain):
+        self.url = "assests/" + id + ".png"
+
 class Tile(DrawObject):
-    def __init__(self, vec: Vec, i:int, j: int, anchor: Anchor = Anchor()):
+    def __init__(self, vec: Vec, i:int, j: int, terrainType: AllTerrain = "grass", anchor: Anchor = Anchor()):
         self.i = i
         self.j = j
         self.vec = vec
         self.indicatorCircleLarge = OvalIndicator(self.vec, anchor=Anchor(center=Vec(self.vec.x, 0)), hidden = True)
         self.indicatorCircleSmall = OvalIndicator(self.vec, anchor=Anchor(0.3, center=Vec(self.vec.x, 0)), hidden = True)
-        super().__init__([TileButton(vec), self.indicatorCircleSmall, self.indicatorCircleLarge], anchor)
+        self.terrain = Terrain(Anchor(0.5, Vec(vec.x, -vec.y) * -1.5), terrainType)
+        super().__init__([TileButton(vec), self.terrain, self.indicatorCircleSmall, self.indicatorCircleLarge], anchor)
         self.unit = None
+
+    def setTerrain(self, terrainType: AllTerrain):
+        self.terrain.changeId(terrainType)
 
     def showIndicator(self):
         self.indicatorCircleLarge.hidden = False
@@ -106,6 +120,7 @@ class TileBoard(DrawObject):
                                          for j in range(width)] 
                                         for i in range(height)]
         self.board[0][0].setUnit(Unit())
+        self.board[0][1].setTerrain("mountain")
         super().__init__([self.board[i][j] 
                           for i in range(height) 
                           for j in range(width)], anchor)

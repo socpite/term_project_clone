@@ -16,9 +16,9 @@ class Dragger:
 
 class Game(DrawObject):
     def __init__(self,
-        tileVec: Vec = Vec(2, 1)
+        tileVec: Vec = Vec(20, 10)
     ):
-        self.board = TileBoard(tileVec, 10, 10, Anchor(20, Vec(0, 300)))
+        self.board = TileBoard(tileVec, 20, 20, Anchor(1, Vec(0, 300)))
         self.dragger = Dragger()
         super().__init__([self.board])
         
@@ -32,8 +32,8 @@ class Game(DrawObject):
 
     def onKeyHold(self, keys: str):
         if "x" in keys:
-            self.board.anchor.scale += 0.2
+            self.board.anchor.scale += 0.002
         if "z" in keys:
-            self.board.anchor.scale -= 0.2
+            self.board.anchor.scale -= 0.002
 
 

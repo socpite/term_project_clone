@@ -8,10 +8,10 @@ import time
 
 EPS = 0.0000001
 
-START_TIME = time.time()
+START_TIME = time.perf_counter()
 
 def getTime():
-    return time.time() - START_TIME
+    return time.perf_counter() - START_TIME
 
 
 class Vec:
@@ -87,7 +87,8 @@ class Shape(ABC):
         borderWidth: float = 2,
         hidden: bool = False,
         parent: "DrawObject | None"  = None,
-        zLayer: int = 0
+        zLayer: int = 0,
+        name: str = ""
     ):
         self.anchor = anchor
         self.color = color
@@ -96,8 +97,11 @@ class Shape(ABC):
         self.hidden = hidden
         self.parent = parent
         self.zLayer = zLayer
+        self.name = name
 
     def draw(self, anchor: Anchor = Anchor()) -> list[Tuple["Shape", Anchor]]:
+        if self.hidden:
+            return []
         newAnchor = anchor.apply(self.anchor)
         return [(self, newAnchor)]
 
@@ -200,11 +204,12 @@ class Oval(Shape):
     def checkInside(self, x, y, anchor: Anchor = Anchor()) -> bool:
         return False
 
-class Image:
+class Image(Shape):
     # Image will always be centered
     def __init__(
-        self, url, width=None, height=None, position=None, anchor=Anchor()
+        self, url, width=None, height=None, position=None, anchor=Anchor(), zLayer = 0, name = "Image"
     ):
+        super().__init__(anchor, zLayer = zLayer, name = name)
         self.url = url
         imgWidth, imgHeight = getImageSize(url)
         if width == None:
@@ -218,17 +223,20 @@ class Image:
         self.position = position
         self.anchor = anchor
 
-    def draw(self, anchor=Anchor()):
-        newAnchor = anchor.apply(self.anchor)
-        position = newAnchor.applyVec(self.position)
+    def _draw(self, anchor=Anchor()):
+        position = anchor.applyVec(self.position)
+        print("DRAW_IMAGE", position, anchor)
         drawImage(
             self.url,
             position.x,
             app.height - position.y,
-            width=self.width * newAnchor.scale,
-            height=self.height * newAnchor.scale,
-            rotationAngle=math.degrees(newAnchor.rotation),
+            width=self.width * anchor.scale,
+            height=self.height * anchor.scale,
+            rotateAngle=math.degrees(anchor.rotation),
         )
+
+    def checkInside(self, x, y, anchor=Anchor()):
+        return False
 
     def changeColor(self, color: RGB | str):
         pass
