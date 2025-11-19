@@ -1,4 +1,4 @@
-from board import TileBoard
+from board import TileBoard, Unit
 from classes import DrawObject, Vec, Anchor
 from animation import Animation, LinearAnimation
 
@@ -14,11 +14,23 @@ class Dragger:
         self.lastPosition = vec
         return res
 
+class Player:
+    def __init__(self, money: int, width: int, height: int):
+        self.money = money
+        self.vision = [[False for _ in range(width)] for _ in range(height)]
+
+
 class Game(DrawObject):
     def __init__(self,
-        tileVec: Vec = Vec(20, 10)
+        tileVec: Vec = Vec(20, 10),
+        width: int = 3,
+        height: int = 3,
     ):
-        self.board = TileBoard(tileVec, 20, 20, Anchor(1, Vec(0, 300)))
+        self.width = width
+        self.height = height
+        self.players = [Player(5, width, height), Player(5, width, height)]
+        self.turn = 0
+        self.board = TileBoard(tileVec, width, height, Anchor(2))
         self.dragger = Dragger()
         super().__init__([self.board])
         
@@ -32,8 +44,20 @@ class Game(DrawObject):
 
     def onKeyHold(self, keys: str):
         if "x" in keys:
-            self.board.anchor.scale += 0.002
+            self.board.anchor.scale += 0.02
         if "z" in keys:
-            self.board.anchor.scale -= 0.002
+            self.board.anchor.scale -= 0.02
 
-
+    def callSignalAny(self, signalName: str, **kwargs):
+        match signalName:
+            case "summon":
+                currentPlayer = self.players[self.turn]
+                assert "unit" in kwargs, "Summon called without unit"
+                unit: Unit = kwargs["unit"]
+                if currentPlayer.money < unit.stats.cost:
+                    return False
+                unit.team = self.turn
+                self.board.summon(unit)
+                return True
+            case _:
+                assert False, f"Signal not found: {signalName}"

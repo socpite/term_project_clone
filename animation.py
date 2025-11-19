@@ -1,4 +1,4 @@
-from classes import DrawObject, Vec
+from classes import DrawObject, Vec, Shape, Image
 from cmu_graphics import app
 from abc import ABC, abstractmethod
 from classes import getTime, EPS
@@ -12,7 +12,7 @@ class Animation(ABC):
 
     def __init__(
         self,
-        obj: DrawObject,
+        obj: DrawObject | Shape | Image,
         startTime: float = getTime(), 
         endTime: float = getTime()
     ):
@@ -52,7 +52,7 @@ class Animation(ABC):
 class LinearAnimation(Animation):
     def __init__(
         self,
-        obj: DrawObject,
+        obj: DrawObject | Shape | Image,
         startTime: float = getTime(),
         endTime: float = getTime(),
         direction: Vec = Vec(0, 0)

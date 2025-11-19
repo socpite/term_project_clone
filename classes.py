@@ -1,8 +1,12 @@
 from cmu_graphics import *
+import logging
+from dataclasses import dataclass
 from cmu_graphics.shape_logic import RGB
 import math
-from typing import Tuple
+from typing import Tuple, Any
 from abc import abstractmethod, ABC
+
+logger = logging.getLogger(__name__)
 
 import time
 
@@ -47,6 +51,7 @@ class Vec:
         )
 
 
+@dataclass
 class Anchor:
     def __init__(
         self,
@@ -114,7 +119,7 @@ class Shape(ABC):
 
     @abstractmethod
     def checkInside(self, x, y, anchor = Anchor()) -> bool:
-        print("Warning: checkInside not implemented")
+        logger.warning("Warning: checkInside not implemented")
         return False
 
 
@@ -202,7 +207,14 @@ class Oval(Shape):
         )
 
     def checkInside(self, x, y, anchor: Anchor = Anchor()) -> bool:
-        return False
+        if self.hidden:
+            return False
+        position = anchor.applyVec(self.position)
+        width = anchor.scale * self.width
+        height = anchor.scale * self.height
+
+        # TODO: Implement for rotated ovals too
+        return (x - position.x)**2 / (width**2) + (y - position.y)**2 / (width**2) - 1 < EPS
 
 class Image(Shape):
     # Image will always be centered
@@ -225,7 +237,6 @@ class Image(Shape):
 
     def _draw(self, anchor=Anchor()):
         position = anchor.applyVec(self.position)
-        print("DRAW_IMAGE", position, anchor)
         drawImage(
             self.url,
             position.x,
@@ -268,6 +279,7 @@ class DrawObject:
         
         if isRoot:
             ls.sort(key = lambda x: x[0].zLayer)
+            # print("NUMBER OF SHAPES: ", len(ls))
             for shape, anchor in ls:
                 shape._draw(anchor)
 
@@ -304,22 +316,46 @@ class DrawObject:
         for obj in self.objects:
             obj.changeColor(color)
 
+    def addObj(self, obj: "DrawObject | Shape | Image"):
+        self.objects.append(obj)
+        obj.parent = self
+
+    def popType(self, t: type) -> bool:
+        for i in range(len(self.objects)):
+            if isinstance(self.objects[i], t):
+                self.objects[i].parent = None
+                self.objects.pop(i)
+                return True
+        return False
+    
+    def hasType(self, t: type) -> bool:
+        for i in range(len(self.objects)):
+            if isinstance(self.objects[i], t):
+                return True
+        return False
+
+    def getType(self, t: type) -> "DrawObject | Shape | None":
+        for i in range(len(self.objects)):
+            if isinstance(self.objects[i], t):
+                return self.objects[i]
+        return None
+
+    def callSignalAny(self, signalName: str, **kwargs) -> Any:
+        pass
 
 class Button(DrawObject):
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-
     def checkHitsPress(self, x: float, y: float, anchor = Anchor()):
         if self.checkInside(x, y, anchor):
-            self.callSignalPress()
+            self.callSignalPress(x, y)
 
     def checkHitsRelease(self, x: float, y: float, anchor = Anchor()):
         if self.checkInside(x, y, anchor):
-            self.callSignalRelease()
+            self.callSignalRelease(x, y)
 
-    def callSignalPress(self):
+    def callSignalPress(self, x, y):
         pass
 
-    def callSignalRelease(self):
+    def callSignalRelease(self, x, y):
         pass
+

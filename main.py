@@ -1,6 +1,9 @@
 from cmu_graphics import runApp, app
 from game import Game
 from animation import Animation
+import logging
+logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.DEBUG)
 
 
 def onAppStart(app):
@@ -25,7 +28,6 @@ def onMouseRelease(app, x, y):
     game.checkHitAllButtonsRelease(x, app.height - y)
 
 def onMouseDrag(app, x, y):
-    return
     app.newDrag = (x, y)
 
 def onKeyHold(app, keys):
