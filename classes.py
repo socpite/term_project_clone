@@ -88,7 +88,7 @@ class Shape(ABC):
         self, 
         anchor: Anchor = Anchor(), 
         color: RGB | str | None = RGB(0, 0, 0), 
-        borderColor: RGB | str | None = RGB(0, 0, 0), 
+        borderColor: RGB | str | None = RGB(0, 0, 0),
         borderWidth: float = 2,
         hidden: bool = False,
         parent: "DrawObject | None"  = None,
@@ -201,6 +201,7 @@ class Oval(Shape):
             width, 
             height, 
             fill = self.color, 
+            opacity = anchor.opacity * 100,
             border = self.borderColor, 
             borderWidth = self.borderWidth * newAnchor.scale,
             rotateAngle = math.degrees(newAnchor.rotation)
@@ -244,6 +245,41 @@ class Image(Shape):
             width=self.width * anchor.scale,
             height=self.height * anchor.scale,
             rotateAngle=math.degrees(anchor.rotation),
+        )
+
+    def checkInside(self, x, y, anchor=Anchor()):
+        return False
+
+    def changeColor(self, color: RGB | str):
+        pass
+
+class Label(Shape):
+    def __init__(
+            self, text: str, size = 12, font = "arial", bold = False, italic = False, position: Vec = Vec(0, 0), **kwargs
+    ):
+        super().__init__(**kwargs)
+        self.text = text
+        self.position = position
+        self.size = 12
+        self.font = font
+        self.bold = bold
+        self.italic = italic
+
+    def _draw(self, anchor=Anchor()):
+        position = anchor.applyVec(self.position)
+        drawLabel(
+            self.text,
+            position.x,
+            app.height - position.y,
+            fill=self.color,
+            border=self.borderColor,
+            borderWidth=self.borderWidth,
+            opacity=anchor.opacity * 100,
+            rotateAngle=math.degrees(anchor.rotation),
+            size = self.size * anchor.scale,
+            font = self.font,
+            bold = self.bold,
+            italic = self.italic,
         )
 
     def checkInside(self, x, y, anchor=Anchor()):
