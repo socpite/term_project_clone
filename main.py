@@ -1,4 +1,4 @@
-from cmu_graphics import runApp, app
+from cmu_graphics import *
 from game import Game
 from animation import Animation
 import logging

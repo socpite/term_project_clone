@@ -105,8 +105,8 @@ class Shape(ABC):
     def __init__(
         self, 
         anchor: Anchor = Anchor(), 
-        color: RGB | str | None = RGB(0, 0, 0), 
-        borderColor: RGB | str | None = RGB(0, 0, 0),
+        color: RGB | str | None = None,
+        borderColor: RGB | str | None = None,
         borderWidth: float = 2,
         hidden: bool = False,
         parent: "DrawObject | None"  = None,
@@ -285,6 +285,7 @@ class Label(Shape):
 
     def _draw(self, anchor=Anchor()):
         position = anchor.applyVec(self.position)
+        print(self.text, self.color)
         drawLabel(
             self.text,
             position.x,

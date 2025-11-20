@@ -84,6 +84,26 @@ class TileBoard(DrawObject):
     def getVector(self, tile1: Tile, tile2: Tile):
         return tile2.anchor.center - tile1.anchor.center
 
+    def unitAttack(self, tile: Tile):
+        assert isinstance(self.selected, Tile), "No tile selected"
+        assert isinstance(self.selected.unit, Unit), "No unit found on selected tile"
+        assert self.selected.unit.team == self.turn, "Selected unit is not the same team"
+        alliedUnit = self.selected.unit
+
+        assert isinstance(tile.unit, Unit), "Attacking empty tile"
+        enemyUnit = tile.unit
+
+        assert alliedUnit.team != enemyUnit.team, "Attacking same team"
+
+        enemyUnit.takeDamage(alliedUnit.stats.attack)
+        if enemyUnit.isDead():
+            tile.removeUnit()
+            if alliedUnit.stats.isMelee:
+                self.selected.transferUnit(tile)
+        else:
+            animationDuration = alliedUnit.attackAnimation(self.getVector(self.selected, tile))
+        assert enemyUnit.stats != alliedUnit.stats
+        
     def unitMove(self, tile: Tile):
         assert isinstance(self.selected, Tile), "No tile selected"
         assert isinstance(self.selected.unit, Unit), "No unit found on selected tile"
@@ -91,7 +111,7 @@ class TileBoard(DrawObject):
         if self.checkValidMove(tile):
             if isinstance(tile.unit, Unit):
                 assert tile.unit.team != self.turn, "Attacking same team"
-                self.selected.unit.attackAnimation(self.getVector(self.selected, tile))
+                self.unitAttack(tile)
             else:
                 self.selected.transferUnit(tile)
         self.deselectTile()
