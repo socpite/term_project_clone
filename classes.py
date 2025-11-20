@@ -50,6 +50,24 @@ class Vec:
             self.x * math.sin(angle) + self.y * math.cos(angle),
         )
 
+    def getAngle(self) -> float:
+        if self.x == 0:
+            if self.y >= 0:
+                return math.pi / 2
+            return 3 * math.pi / 2
+        if self.x > 0 and self.y > 0:
+            return math.atan(self.y / self.x)
+        elif self.x < 0 and self.y > 0:
+            return math.atan(self.y / self.x) + math.pi
+        elif self.x < 0 and self.y < 0:
+            return math.atan(self.y / self.x) + math.pi
+        else:
+            return math.atan(self.y / self.x) + math.pi * 2
+
+print(Vec(1, 1).getAngle())
+print(Vec(-1, 1).getAngle())
+print(Vec(-1, -1).getAngle())
+print(Vec(1, -1).getAngle())
 
 @dataclass
 class Anchor:
@@ -260,7 +278,7 @@ class Label(Shape):
         super().__init__(**kwargs)
         self.text = text
         self.position = position
-        self.size = 12
+        self.size = size
         self.font = font
         self.bold = bold
         self.italic = italic

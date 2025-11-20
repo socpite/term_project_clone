@@ -7,7 +7,6 @@ from building import Building
 
 class TileShape(Polygon):
     def __init__(self, vec: Vec, anchor: Anchor = Anchor()):
-        print(anchor)
         super().__init__(
             [vec, Vec(vec.x * 2, 0), Vec(vec.x, -vec.y), Vec(0, 0)], 
             color="yellow",
@@ -103,6 +102,7 @@ class Tile(DrawObject):
         movement = self.vec*(other.i - self.i) - vec2*(other.j - self.j)
         self.unit.anchor.center += movement
         LinearAnimation(self.unit, getTime(), getTime() + 0.25, movement * (-1))
+        self.unit.changeDirection(movement * (-1))
         self.removeUnit()
 
     def onClick(self, x, y):

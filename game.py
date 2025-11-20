@@ -1,6 +1,8 @@
 from board import TileBoard, Unit
 from classes import DrawObject, Vec, Anchor
 from animation import Animation, LinearAnimation
+from player import Player
+from hud import LeftBar
 
 class Dragger:
     def __init__(self):
@@ -14,25 +16,20 @@ class Dragger:
         self.lastPosition = vec
         return res
 
-class Player:
-    def __init__(self, money: int, width: int, height: int):
-        self.money = money
-        self.vision = [[False for _ in range(width)] for _ in range(height)]
-
-
 class Game(DrawObject):
     def __init__(self,
         tileVec: Vec = Vec(20, 10),
-        width: int = 3,
-        height: int = 3,
+        width: int = 10,
+        height: int = 10,
     ):
         self.width = width
         self.height = height
-        self.players = [Player(5, width, height), Player(5, width, height)]
-        self.turn = 0
-        self.board = TileBoard(tileVec, width, height, Anchor(2))
+        self.players: list[Player] = [Player(5, width, height), Player(5, width, height)]
+        self.turn = 1
+        self.leftBar = LeftBar(self.players[self.turn], anchor = Anchor(1, Vec(0, 500)))
+        self.board = TileBoard(tileVec, width, height, self.turn, Anchor(2))
         self.dragger = Dragger()
-        super().__init__([self.board])
+        super().__init__([self.board, self.leftBar])
         
     def onMousePress(self, x, y):
         self.dragger.update(Vec(x, y))
@@ -56,6 +53,7 @@ class Game(DrawObject):
                 unit: Unit = kwargs["unit"]
                 if currentPlayer.money < unit.stats.cost:
                     return False
+                currentPlayer.money -= unit.stats.cost
                 unit.team = self.turn
                 self.board.summon(unit)
                 return True

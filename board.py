@@ -8,7 +8,7 @@ from building import Building, showMenu, BuildingMenu
 from tile import Tile
 
 class TileBoard(DrawObject):
-    def __init__(self, vec: Vec, width: int, height: int, anchor = Anchor()):
+    def __init__(self, vec: Vec, width: int, height: int, startTurn = 0, anchor = Anchor()):
         vec2 = Vec(vec.x, -vec.y)
         self.board: list[list[Tile]] = [[Tile(vec, i, j, anchor = Anchor(center=(vec*(width - i - 1) + vec2*j)))
                                          for j in range(width)] 
@@ -17,7 +17,9 @@ class TileBoard(DrawObject):
         self.board[0][1].setTerrain("mountain")
         self.board[1][1].setTerrain("mountain")
         self.board[2][2].building.hidden = False
-        self.turn = 0
+        self.board[4][4].building.hidden = False
+        self.board[4][4].building.team = 1
+        self.turn = startTurn
         super().__init__([self.board[i][j] 
                           for i in range(height) 
                           for j in range(width)], anchor)
@@ -33,7 +35,7 @@ class TileBoard(DrawObject):
     def canSelect(self, tile: Tile):
         if tile.unit != None:
             return tile.unit.team == self.turn
-        return not tile.building.hidden
+        return not tile.building.hidden and tile.building.team == self.turn
 
     def deselectTile(self):
         self.selected = None
@@ -79,7 +81,20 @@ class TileBoard(DrawObject):
                 return False
         return True
 
+    def getVector(self, tile1: Tile, tile2: Tile):
+        return tile2.anchor.center - tile1.anchor.center
 
+    def unitMove(self, tile: Tile):
+        assert isinstance(self.selected, Tile), "No tile selected"
+        assert isinstance(self.selected.unit, Unit), "No unit found on selected tile"
+        assert self.selected.unit.team == self.turn, "Selected unit is not the same team"
+        if self.checkValidMove(tile):
+            if isinstance(tile.unit, Unit):
+                assert tile.unit.team != self.turn, "Attacking same team"
+                self.selected.unit.attackAnimation(self.getVector(self.selected, tile))
+            else:
+                self.selected.transferUnit(tile)
+        self.deselectTile()
         
     def onClick(self, tile: Tile, x, y):
         assert(isinstance(self.parent, DrawObject)), "TileBoard's Parent is None"
@@ -89,23 +104,16 @@ class TileBoard(DrawObject):
                 return
 
         if self.selected == None:
-            if tile.unit != None:
-                if tile.unit.team == self.turn:
-                    self.selectTile(tile)
+            if not self.canSelect(tile):
                 return
-            if not tile.building.hidden:
-                self.selectTile(tile)
+            self.selectTile(tile)
         else:
             if tile == self.selected:
                 return
             # if unit is selected:
             unit = self.selected.unit
             if unit != None:
-                if self.checkValidMove(tile):
-                    self.selected.transferUnit(tile)
-                    self.deselectTile()
-                else:
-                    self.deselectTile()
+                self.unitMove(tile)
                 return
 
             # else building is selected

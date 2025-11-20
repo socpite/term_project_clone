@@ -63,10 +63,14 @@ class Building(Image):
         self.team = team
         self.stats = stats
         self.buildingType = buildingType
-        super().__init__(f"assests/{buildingType}_{self.stats.level}.png", zLayer=zLayer, anchor=anchor)
+        super().__init__(f"assests/{buildingType}_{self.team}_{self.stats.level}.png", zLayer=zLayer, anchor=anchor)
 
     def getMenu(self):
-        return BuildingMenu([Unit(direction=0), Unit()])
+        return BuildingMenu([Unit(team = self.team, direction=0)])
 
     def getUrl(self):
-        return f"assests/{self.buildingType}_{self.stats.level}.png"
+        return f"assests/{self.buildingType}_{self.team}_{self.stats.level}.png"
+
+    def _draw(self, anchor = Anchor()):
+        self.url = self.getUrl()
+        super()._draw(anchor)
