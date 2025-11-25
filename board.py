@@ -3,31 +3,43 @@ from typing import Literal
 from animation import LinearAnimation
 from cmu_graphics.shape_logic import RGB
 from dataclasses import dataclass
-from unit import Unit
+from unit import Unit, SwordUnit
 from building import Building, showMenu, BuildingMenu
 from tile import Tile
 
 class TileBoard(DrawObject):
-    def __init__(self, vec: Vec, width: int, height: int, startTurn = 0, anchor = Anchor()):
+    def __init__(self, vec: Vec, width: int, height: int, startTurn = 0, anchor: Anchor | None = Anchor()):
         vec2 = Vec(vec.x, -vec.y)
+        self.width = width
+        self.height = height
         self.board: list[list[Tile]] = [[Tile(vec, i, j, anchor = Anchor(center=(vec*(width - i - 1) + vec2*j)))
                                          for j in range(width)] 
                                         for i in range(height)]
-        self.board[0][0].setUnit(Unit())
+        self.board[0][0].setUnit(SwordUnit())
         self.board[0][1].setTerrain("mountain")
         self.board[1][1].setTerrain("mountain")
         self.board[2][2].building.hidden = False
         self.board[4][4].building.hidden = False
-        self.board[4][4].building.team = 1
+        self.board[4][4].building.changeTeam(1)
         self.turn = startTurn
         super().__init__([self.board[i][j] 
                           for i in range(height) 
                           for j in range(width)], anchor)
         self.selected = None
 
+    def changeTurn(self, turn: int):
+        self.deselectTile()
+        self.turn = turn
+        for i in range(self.height):
+            for j in range(self.width):
+                tile = self.board[i][j]
+                if tile.unit != None:
+                    tile.unit.resetTurnLeft()
+
     def summon(self, unit: Unit):
         assert isinstance(self.selected, Tile), "Summon called but no tile was selected"
         self.selected.setUnit(unit)
+        unit.setTurnLeft(0)
         self.selected = None
         assert isinstance(self.parent, DrawObject)
         self.parent.popType(BuildingMenu)
@@ -44,6 +56,7 @@ class TileBoard(DrawObject):
         self.parent.popType(BuildingMenu)
 
     def selectTile(self, tile: Tile):
+        print(f"Selected Unit at tile: {tile.i} {tile.j}")
         assert self.selected == None, "Some tile is already selected"
         self.selected = tile
         # If there is unit, we select the unit
@@ -102,7 +115,6 @@ class TileBoard(DrawObject):
                 self.selected.transferUnit(tile)
         else:
             animationDuration = alliedUnit.attackAnimation(self.getVector(self.selected, tile))
-        assert enemyUnit.stats != alliedUnit.stats
         
     def unitMove(self, tile: Tile):
         assert isinstance(self.selected, Tile), "No tile selected"
@@ -120,12 +132,14 @@ class TileBoard(DrawObject):
         assert(isinstance(self.parent, DrawObject)), "TileBoard's Parent is None"
         openedMenu = self.parent.getType(BuildingMenu)
         if isinstance(openedMenu, BuildingMenu):
-            if openedMenu.checkInside(x, y):
+            if openedMenu.checkInside(x, y, Anchor()):
                 return
 
         if self.selected == None:
+            print("None selected")
             if not self.canSelect(tile):
                 return
+            print("Selecting tile")
             self.selectTile(tile)
         else:
             if tile == self.selected:

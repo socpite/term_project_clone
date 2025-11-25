@@ -14,6 +14,7 @@ EPS = 0.0000001
 
 START_TIME = time.perf_counter()
 
+
 def getTime():
     return time.perf_counter() - START_TIME
 
@@ -34,15 +35,15 @@ class Vec:
 
     def __truediv__(self, other: float) -> "Vec":
         return Vec(self.x / other, self.y / other)
-    
+
     def __repr__(self):
         return f"{(self.x, self.y)}"
 
     def cross(self, other: "Vec") -> float:
-        return self.x*other.y - self.y*other.x
+        return self.x * other.y - self.y * other.x
 
     def dist(self) -> float:
-        return (self.x**2 + self.y**2)**0.5
+        return (self.x**2 + self.y**2) ** 0.5
 
     def rotate(self, angle: float) -> "Vec":
         return Vec(
@@ -55,19 +56,21 @@ class Vec:
             if self.y >= 0:
                 return math.pi / 2
             return 3 * math.pi / 2
-        if self.x > 0 and self.y > 0:
+        if self.x >= 0 and self.y >= 0:
             return math.atan(self.y / self.x)
-        elif self.x < 0 and self.y > 0:
+        elif self.x <= 0 and self.y >= 0:
             return math.atan(self.y / self.x) + math.pi
-        elif self.x < 0 and self.y < 0:
+        elif self.x <= 0 and self.y <= 0:
             return math.atan(self.y / self.x) + math.pi
         else:
             return math.atan(self.y / self.x) + math.pi * 2
+
 
 print(Vec(1, 1).getAngle())
 print(Vec(-1, 1).getAngle())
 print(Vec(-1, -1).getAngle())
 print(Vec(1, -1).getAngle())
+
 
 @dataclass
 class Anchor:
@@ -86,7 +89,7 @@ class Anchor:
     def apply(self, other: "Anchor") -> "Anchor":
         return Anchor(
             self.scale * other.scale,
-            self.center + other.center*self.scale,
+            self.center + other.center * self.scale,
             self.rotation + other.rotation,
             self.opacity * other.opacity,
         )
@@ -100,20 +103,20 @@ class Anchor:
         res += self.center
         return res
 
-class Shape(ABC):
 
+class Shape(ABC):
     def __init__(
-        self, 
-        anchor: Anchor = Anchor(), 
+        self,
+        anchor: Anchor | None = None,
         color: RGB | str | None = None,
         borderColor: RGB | str | None = None,
         borderWidth: float = 2,
         hidden: bool = False,
-        parent: "DrawObject | None"  = None,
+        parent: "DrawObject | None" = None,
         zLayer: int = 0,
-        name: str = ""
+        name: str = "",
     ):
-        self.anchor = anchor
+        self.anchor: Anchor = anchor if isinstance(anchor, Anchor) else Anchor()
         self.color = color
         self.borderColor = borderColor
         self.borderWidth = borderWidth
@@ -122,7 +125,7 @@ class Shape(ABC):
         self.zLayer = zLayer
         self.name = name
 
-    def draw(self, anchor: Anchor = Anchor()) -> list[Tuple["Shape", Anchor]]:
+    def draw(self, anchor: Anchor) -> list[Tuple["Shape", Anchor]]:
         if self.hidden:
             return []
         newAnchor = anchor.apply(self.anchor)
@@ -136,7 +139,7 @@ class Shape(ABC):
         self.color = color
 
     @abstractmethod
-    def checkInside(self, x, y, anchor = Anchor()) -> bool:
+    def checkInside(self, x, y, anchor: Anchor) -> bool:
         logger.warning("Warning: checkInside not implemented")
         return False
 
@@ -145,18 +148,20 @@ class Polygon(Shape):
     def __init__(
         self,
         vertices: list[Vec],
-        anchor=Anchor(),
+        anchor,
         color: RGB | str | None = RGB(0, 0, 0),
         borderColor: RGB | str | None = RGB(0, 0, 0),
         borderWidth: float = 2,
         hidden: bool = False,
         parent: "DrawObject | None" = None,
-        zLayer: int = 0
+        zLayer: int = 0,
     ):
-        super().__init__(anchor, color, borderColor, borderWidth, hidden, parent, zLayer)
+        super().__init__(
+            anchor, color, borderColor, borderWidth, hidden, parent, zLayer
+        )
         self.vertices = vertices
 
-    def _flatten(self, anchor=Anchor()) -> list[float]:
+    def _flatten(self, anchor: Anchor) -> list[float]:
         ls = []
         for value in self.vertices:
             value = anchor.applyVec(value)
@@ -171,20 +176,23 @@ class Polygon(Shape):
             fill=self.color,
             opacity=anchor.opacity * 100,
             border=self.borderColor,
-            borderWidth = self.borderWidth*anchor.scale
+            borderWidth=self.borderWidth * anchor.scale,
         )
 
     def changeColor(self, color: RGB | str):
         self.color = color
 
-    def checkInside(self, x, y, anchor=Anchor()):
+    def checkInside(self, x, y, anchor):
         newAnchor = anchor.apply(self.anchor)
         ls = [newAnchor.applyVec(x) for x in self.vertices]
         position = Vec(x, y)
         numVertices = len(self.vertices)
-        ccw = ([(position - ls[i]).cross(position - ls[(i+1)%numVertices]) 
-                for i in range(numVertices)])
-        return (max(ccw) < 0 or min(ccw) > 0)
+        ccw = [
+            (position - ls[i]).cross(position - ls[(i + 1) % numVertices])
+            for i in range(numVertices)
+        ]
+        return max(ccw) < 0 or min(ccw) > 0
+
 
 class Oval(Shape):
     def __init__(
@@ -192,15 +200,17 @@ class Oval(Shape):
         position: Vec,
         width: float,
         height: float,
-        anchor=Anchor(),
+        anchor: Anchor | None = None,
         color: RGB | str | None = RGB(0, 0, 0),
         borderColor: RGB | str | None = None,
         borderWidth: float = 2,
         hidden: bool = False,
         parent: "DrawObject | None" = None,
-        zLayer: int = 0
+        zLayer: int = 0,
     ):
-        super().__init__(anchor, color, borderColor, borderWidth, hidden, parent, zLayer)
+        super().__init__(
+            anchor, color, borderColor, borderWidth, hidden, parent, zLayer
+        )
         self.position = position
         self.width = width
         self.height = height
@@ -214,18 +224,18 @@ class Oval(Shape):
         width = newAnchor.scale * self.width
         height = newAnchor.scale * self.height
         drawOval(
-            position.x, 
-            app.height - position.y, 
-            width, 
-            height, 
-            fill = self.color, 
-            opacity = anchor.opacity * 100,
-            border = self.borderColor, 
-            borderWidth = self.borderWidth * newAnchor.scale,
-            rotateAngle = math.degrees(newAnchor.rotation)
+            position.x,
+            app.height - position.y,
+            width,
+            height,
+            fill=self.color,
+            opacity=anchor.opacity * 100,
+            border=self.borderColor,
+            borderWidth=self.borderWidth * newAnchor.scale,
+            rotateAngle=math.degrees(newAnchor.rotation),
         )
 
-    def checkInside(self, x, y, anchor: Anchor = Anchor()) -> bool:
+    def checkInside(self, x, y, anchor: Anchor) -> bool:
         if self.hidden:
             return False
         position = anchor.applyVec(self.position)
@@ -233,14 +243,24 @@ class Oval(Shape):
         height = anchor.scale * self.height
 
         # TODO: Implement for rotated ovals too
-        return (x - position.x)**2 / (width**2) + (y - position.y)**2 / (width**2) - 1 < EPS
+        return (x - position.x) ** 2 / (width**2) + (y - position.y) ** 2 / (
+            width**2
+        ) - 1 < EPS
+
 
 class Image(Shape):
     # Image will always be centered
     def __init__(
-        self, url, width=None, height=None, position=None, anchor=Anchor(), zLayer = 0, name = "Image"
+        self,
+        url,
+        width=None,
+        height=None,
+        position=None,
+        anchor: Anchor | None = None,
+        zLayer=0,
+        name="Image",
     ):
-        super().__init__(anchor, zLayer = zLayer, name = name)
+        super().__init__(anchor, zLayer=zLayer, name=name)
         self.url = url
         imgWidth, imgHeight = getImageSize(url)
         if width == None:
@@ -252,9 +272,8 @@ class Image(Shape):
         self.width = width
         self.height = height
         self.position = position
-        self.anchor = anchor
 
-    def _draw(self, anchor=Anchor()):
+    def _draw(self, anchor: Anchor):
         position = anchor.applyVec(self.position)
         drawImage(
             self.url,
@@ -262,18 +281,27 @@ class Image(Shape):
             app.height - position.y,
             width=self.width * anchor.scale,
             height=self.height * anchor.scale,
+            opacity=anchor.opacity * 100,
             rotateAngle=math.degrees(anchor.rotation),
         )
 
-    def checkInside(self, x, y, anchor=Anchor()):
+    def checkInside(self, x, y, anchor: Anchor):
         return False
 
     def changeColor(self, color: RGB | str):
         pass
 
+
 class Label(Shape):
     def __init__(
-            self, text: str, size = 12, font = "arial", bold = False, italic = False, position: Vec = Vec(0, 0), **kwargs
+        self,
+        text: str,
+        size=12,
+        font="arial",
+        bold=False,
+        italic=False,
+        position: Vec = Vec(0, 0),
+        **kwargs,
     ):
         super().__init__(**kwargs)
         self.text = text
@@ -283,9 +311,8 @@ class Label(Shape):
         self.bold = bold
         self.italic = italic
 
-    def _draw(self, anchor=Anchor()):
+    def _draw(self, anchor: Anchor):
         position = anchor.applyVec(self.position)
-        print(self.text, self.color)
         drawLabel(
             self.text,
             position.x,
@@ -295,45 +322,45 @@ class Label(Shape):
             borderWidth=self.borderWidth,
             opacity=anchor.opacity * 100,
             rotateAngle=math.degrees(anchor.rotation),
-            size = self.size * anchor.scale,
-            font = self.font,
-            bold = self.bold,
-            italic = self.italic,
+            size=self.size * anchor.scale,
+            font=self.font,
+            bold=self.bold,
+            italic=self.italic,
         )
 
-    def checkInside(self, x, y, anchor=Anchor()):
+    def checkInside(self, x, y, anchor: Anchor):
         return False
 
     def changeColor(self, color: RGB | str):
         pass
 
-class DrawObject:
 
+class DrawObject:
     def __init__(
-        self, 
-        objects: list["DrawObject | Shape"], 
-        anchor: Anchor = Anchor(), 
-        name = "DrawObject",
+        self,
+        objects: list["DrawObject | Shape"],
+        anchor: Anchor | None = None,
+        name="DrawObject",
         hidden: bool = False,
-        parent: "DrawObject | None" = None
+        parent: "DrawObject | None" = None,
     ):
         self.objects = objects
-        self.anchor = anchor
+        self.anchor: Anchor = anchor if isinstance(anchor, Anchor) else Anchor()
         self.name = name
         self.hidden = hidden
         self.parent = parent
         for obj in objects:
             obj.parent = self
 
-    def draw(self, anchor=Anchor(), isRoot = False) -> list[Tuple[Shape, Anchor]]:
+    def draw(self, anchor: Anchor, isRoot=False) -> list[Tuple[Shape, Anchor]]:
         if self.hidden:
             return []
         ls: list[Tuple[Shape, Anchor]] = []
         for obj in self.objects:
             ls.extend(obj.draw(anchor.apply(self.anchor)))
-        
+
         if isRoot:
-            ls.sort(key = lambda x: x[0].zLayer)
+            ls.sort(key=lambda x: x[0].zLayer)
             # print("NUMBER OF SHAPES: ", len(ls))
             for shape, anchor in ls:
                 shape._draw(anchor)
@@ -347,20 +374,20 @@ class DrawObject:
             else:
                 obj.setZLayer(val)
 
-    def checkInside(self, x: float, y: float, anchor=Anchor()) -> bool:
+    def checkInside(self, x: float, y: float, anchor: Anchor) -> bool:
         for obj in self.objects:
             if obj.checkInside(x, y, anchor.apply(self.anchor)):
                 return True
         return False
 
-    def checkHitAllButtonsPress(self, x, y, anchor: Anchor = Anchor()):
+    def checkHitAllButtonsPress(self, x, y, anchor: Anchor):
         for obj in self.objects:
             if isinstance(obj, Button):
                 obj.checkHitsPress(x, y, anchor.apply(self.anchor))
             if isinstance(obj, DrawObject):
                 obj.checkHitAllButtonsPress(x, y, anchor.apply(self.anchor))
 
-    def checkHitAllButtonsRelease(self, x, y, anchor: Anchor = Anchor()):
+    def checkHitAllButtonsRelease(self, x, y, anchor: Anchor):
         for obj in self.objects:
             if isinstance(obj, Button):
                 obj.checkHitsRelease(x, y, anchor.apply(self.anchor))
@@ -382,7 +409,7 @@ class DrawObject:
                 self.objects.pop(i)
                 return True
         return False
-    
+
     def hasType(self, t: type) -> bool:
         for i in range(len(self.objects)):
             if isinstance(self.objects[i], t):
@@ -398,13 +425,13 @@ class DrawObject:
     def callSignalAny(self, signalName: str, **kwargs) -> Any:
         pass
 
-class Button(DrawObject):
 
-    def checkHitsPress(self, x: float, y: float, anchor = Anchor()):
+class Button(DrawObject):
+    def checkHitsPress(self, x: float, y: float, anchor: Anchor):
         if self.checkInside(x, y, anchor):
             self.callSignalPress(x, y)
 
-    def checkHitsRelease(self, x: float, y: float, anchor = Anchor()):
+    def checkHitsRelease(self, x: float, y: float, anchor: Anchor):
         if self.checkInside(x, y, anchor):
             self.callSignalRelease(x, y)
 
@@ -413,4 +440,3 @@ class Button(DrawObject):
 
     def callSignalRelease(self, x, y):
         pass
-

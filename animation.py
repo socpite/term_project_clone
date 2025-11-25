@@ -3,18 +3,20 @@ from cmu_graphics import app
 from abc import ABC, abstractmethod
 from classes import getTime, EPS
 
+
 class Animation(ABC):
     allAnimations: list["Animation"] = []
-
     @staticmethod
     def globalProcessAll():
-        Animation.allAnimations = [x for x in Animation.allAnimations if not x.processGlobal()]
+        Animation.allAnimations = [
+            x for x in Animation.allAnimations if not x.processGlobal()
+        ]
 
     def __init__(
         self,
         obj: DrawObject | Shape | Image,
-        startTime: float = getTime(), 
-        endTime: float = getTime()
+        startTime: float = getTime(),
+        endTime: float = getTime(),
     ):
         self.startTime = startTime
         self.endTime = endTime
@@ -30,7 +32,7 @@ class Animation(ABC):
             return 1
         if self.endTime - self.startTime < EPS:
             return 0
-        return (currentTime - self.startTime)/(self.endTime - self.startTime)
+        return (currentTime - self.startTime) / (self.endTime - self.startTime)
 
     def transFunc(self, x) -> float:
         return x
@@ -49,17 +51,17 @@ class Animation(ABC):
     def process(self, delta: float):
         pass
 
+
 class LinearAnimation(Animation):
     def __init__(
         self,
         obj: DrawObject | Shape | Image,
         startTime: float = getTime(),
         endTime: float = getTime(),
-        direction: Vec = Vec(0, 0)
+        direction: Vec = Vec(0, 0),
     ):
         super().__init__(obj, startTime, endTime)
         self.direction = direction
 
     def process(self, delta):
         self.obj.anchor.center += self.direction * delta
-

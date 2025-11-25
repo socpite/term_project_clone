@@ -3,6 +3,8 @@ from dataclasses import dataclass
 import math
 from classes import Image, Anchor, getTime, Vec, DrawObject, Label
 from animation import LinearAnimation
+from abc import ABC, abstractmethod
+
 
 @dataclass
 class UnitStats:
@@ -12,6 +14,7 @@ class UnitStats:
     rebound: int = 0
     cost: int = 3
     dex: int = 1
+    turnCount: int = 2
     isMelee: bool = False
 
     def takeDamage(self, damage: int):
@@ -24,39 +27,51 @@ class UnitStats:
                 return UnitStats(15, 5, 2, 5, 5, 1, True)
             case _:
                 assert False, "Unknown unit"
-    
 
-class Unit(DrawObject):
+
+class Unit(DrawObject, ABC):
     DEFAULT_Z_LAYER = 3
-    def __init__(self, 
-        unitType = "sword",
-        stats: UnitStats | None = None,
-        anchor: Anchor = Anchor(),
+
+    def __init__(
+        self,
+        unitType: str,
+        anchor: Anchor | None = None,
         zLayer: int = DEFAULT_Z_LAYER,
         team: int = 0,
         direction: int = 1,
     ):
-        self.sprite = Image(f"assests/{unitType}_{team}_{direction}.png", anchor = anchor, zLayer=zLayer)
-        self.name = unitType
+        self.sprite = Image(
+            f"assests/{unitType}_{team}_{direction}.png", anchor=anchor, zLayer=zLayer
+        )
         self.unitType = unitType
         self.team = team
         self.direction = direction
-        self.stats = stats if stats != None else UnitStats.getStat(unitType)
-        self.healthText = Label(str(self.stats.health), color = "black", size = 20, anchor = Anchor(1, Vec(135, -25)))
-        super().__init__([self.sprite, self.healthText])
+        self.stats: UnitStats = self.defaultStat()
+        self.healthText = Label(
+            str(self.stats.health),
+            color="black",
+            size=20,
+            anchor=Anchor(1, Vec(135, -25)),
+        )
+        super().__init__([self.sprite, self.healthText], name = unitType, anchor = anchor)
         self.setZLayer(zLayer)
         self.healthText.zLayer = 10
+        self.turnLeft = 0
+
+    @abstractmethod
+    def defaultStat(self) -> UnitStats:
+        pass
 
     def getUrl(self):
-        return f"assests/{self.unitType}_{self.team}_{self.direction}.png"  
-    
+        return f"assests/{self.unitType}_{self.team}_{self.direction}.png"
+
     def setDirection(self, direction: int):
         self.direction = direction
 
     def takeDamage(self, damage: int):
         self.stats.takeDamage(damage)
 
-    def draw(self, anchor = Anchor(), isRoot = False):
+    def draw(self, anchor: Anchor, isRoot=False):
         self.sprite.url = self.getUrl()
         self.healthText.text = str(self.stats.health)
         return super().draw(anchor, isRoot)
@@ -75,9 +90,37 @@ class Unit(DrawObject):
     def isDead(self) -> bool:
         return self.stats.health <= 0
 
-    def attackAnimation(self, direction: Vec, duration = 0.1):
-        self.changeDirection(direction)
-        LinearAnimation(self, getTime(), getTime() + duration, direction)
-        LinearAnimation(self, getTime() + duration, getTime() + duration*2, direction*-1)
-        return duration * 2
+    def takeTurn(self):
+        assert self.turnLeft >= 1
 
+    def setTurnLeft(self, turn: int):
+        self.turnLeft = turn
+        if self.turnLeft == 0:
+            self.anchor.opacity = 0.4
+        else:
+            self.anchor.opacity = 1
+
+    def resetTurnLeft(self):
+        self.setTurnLeft(self.stats.turnCount)
+
+    @abstractmethod
+    def attackAnimation(self, direction: Vec, duration=0.2):
+        pass
+
+
+def meleeAttack(unit: Unit, direction: Vec, duration=0.2):
+    LinearAnimation(unit, getTime(), getTime() + duration, direction)
+    LinearAnimation(
+        unit, getTime() + duration, getTime() + duration * 2, direction * -1
+    )
+
+
+class SwordUnit(Unit):
+    def __init__(self, **kwargs):
+        super().__init__("sword", **kwargs)
+
+    def defaultStat(self) -> UnitStats:
+        return UnitStats(15, 5, 2, 5, 3, 1, 2, True)
+
+    def attackAnimation(self, direction: Vec, duration=0.2):
+        meleeAttack(self, direction, duration)

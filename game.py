@@ -4,6 +4,7 @@ from animation import Animation, LinearAnimation
 from player import Player
 from hud import LeftBar
 
+
 class Dragger:
     def __init__(self):
         self.lastPosition: None | Vec = None
@@ -16,27 +17,38 @@ class Dragger:
         self.lastPosition = vec
         return res
 
+
 class Game(DrawObject):
-    def __init__(self,
+    def __init__(
+        self,
         tileVec: Vec = Vec(20, 10),
         width: int = 10,
         height: int = 10,
     ):
         self.width = width
         self.height = height
-        self.players: list[Player] = [Player(5, width, height), Player(5, width, height)]
+        self.players: list[Player] = [
+            Player(5, width, height),
+            Player(5, width, height),
+        ]
         self.turn = 1
-        self.leftBar = LeftBar(self.players[self.turn], anchor = Anchor(1, Vec(0, 500)))
+        self.HUD = LeftBar(self.players[self.turn], anchor=Anchor(1, Vec(0, 700)))
         self.board = TileBoard(tileVec, width, height, self.turn, Anchor(2))
         self.dragger = Dragger()
-        super().__init__([self.board, self.leftBar])
-        
+        super().__init__([self.board, self.HUD])
+
+    def changeTurn(self):
+        self.turn += 1
+        self.turn %= len(self.players)
+        self.board.changeTurn(self.turn)
+        self.HUD.changePlayer(self.players[self.turn])
+
     def onMousePress(self, x, y):
         self.dragger.update(Vec(x, y))
 
     def onMouseDrag(self, x, y):
         movement = self.dragger.update(Vec(x, y))
-        assert(isinstance(movement, Vec))
+        assert isinstance(movement, Vec)
         self.board.anchor.center += movement
 
     def onKeyHold(self, keys: str):
@@ -57,5 +69,7 @@ class Game(DrawObject):
                 unit.team = self.turn
                 self.board.summon(unit)
                 return True
+            case "endTurn":
+                self.changeTurn()
             case _:
                 assert False, f"Signal not found: {signalName}"
