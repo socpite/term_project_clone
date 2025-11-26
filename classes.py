@@ -14,6 +14,7 @@ EPS = 0.0000001
 
 START_TIME = time.perf_counter()
 
+TEAM_COLORS = ["aqua", "red"]
 
 def getTime():
     return time.perf_counter() - START_TIME
@@ -50,6 +51,9 @@ class Vec:
             self.x * math.cos(angle) - self.y * math.sin(angle),
             self.x * math.sin(angle) + self.y * math.cos(angle),
         )
+
+    def normalize(self, dist: float = 1) -> "Vec":
+        return self * dist / self.dist()
 
     def getAngle(self) -> float:
         if self.x == 0:
@@ -174,7 +178,7 @@ class Polygon(Shape):
         drawPolygon(
             *ls,
             fill=self.color,
-            opacity=anchor.opacity * 100,
+            opacity= math.ceil(anchor.opacity * 100),
             border=self.borderColor,
             borderWidth=self.borderWidth * anchor.scale,
         )
@@ -229,7 +233,7 @@ class Oval(Shape):
             width,
             height,
             fill=self.color,
-            opacity=anchor.opacity * 100,
+            opacity= math.ceil(anchor.opacity * 100),
             border=self.borderColor,
             borderWidth=self.borderWidth * newAnchor.scale,
             rotateAngle=math.degrees(newAnchor.rotation),
@@ -281,7 +285,7 @@ class Image(Shape):
             app.height - position.y,
             width=self.width * anchor.scale,
             height=self.height * anchor.scale,
-            opacity=anchor.opacity * 100,
+            opacity=math.ceil(anchor.opacity * 100),
             rotateAngle=math.degrees(anchor.rotation),
         )
 
@@ -320,7 +324,7 @@ class Label(Shape):
             fill=self.color,
             border=self.borderColor,
             borderWidth=self.borderWidth,
-            opacity=anchor.opacity * 100,
+            opacity=math.ceil(anchor.opacity * 100),
             rotateAngle=math.degrees(anchor.rotation),
             size=self.size * anchor.scale,
             font=self.font,
@@ -345,7 +349,7 @@ class DrawObject:
         parent: "DrawObject | None" = None,
     ):
         self.objects = objects
-        self.anchor: Anchor = anchor if isinstance(anchor, Anchor) else Anchor()
+        self.anchor: Anchor = anchor if anchor != None else Anchor()
         self.name = name
         self.hidden = hidden
         self.parent = parent
@@ -425,6 +429,36 @@ class DrawObject:
     def callSignalAny(self, signalName: str, **kwargs) -> Any:
         pass
 
+class Line(Shape):
+    def __init__(
+        self, 
+        p1: Vec, 
+        p2: Vec, 
+        dashes: bool = False,
+        arrowStart: bool = False,
+        arrowEnd: bool = False,
+        **kwargs
+    ):
+        self.p1 = p1
+        self.p2 = p2
+        self.dashes = dashes
+        self.arrowStart = arrowStart
+        self.arrowEnd = arrowEnd
+        super().__init__(**kwargs)
+
+    def _draw(self, anchor: Anchor):
+        p1 = anchor.applyVec(self.p1)
+        p2 = anchor.applyVec(self.p2)
+        drawLine(p1.x, app.height - p1.y, p2.x, app.height - p2.y, 
+                 fill = self.color, 
+                 lineWidth=self.borderWidth,
+                 dashes=self.dashes,
+                 arrowStart = self.arrowStart,
+                 arrowEnd = self.arrowEnd
+        )
+
+    def checkInside(self, x, y, anchor: Anchor):
+        return False
 
 class Button(DrawObject):
     def checkHitsPress(self, x: float, y: float, anchor: Anchor):

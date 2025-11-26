@@ -65,3 +65,7 @@ class LinearAnimation(Animation):
 
     def process(self, delta):
         self.obj.anchor.center += self.direction * delta
+
+class FadeAnimation(Animation):
+    def process(self, delta):
+        self.obj.anchor.opacity -= delta

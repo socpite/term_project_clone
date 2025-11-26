@@ -1,8 +1,9 @@
 from board import TileBoard, Unit
-from classes import DrawObject, Vec, Anchor
+from classes import DrawObject, Vec, Anchor, TEAM_COLORS, Image
 from animation import Animation, LinearAnimation
-from player import Player
-from hud import LeftBar
+from player import Player, TechTree
+from hud import LeftBar, ReadyScreen
+from typing import Any
 
 
 class Dragger:
@@ -28,20 +29,40 @@ class Game(DrawObject):
         self.width = width
         self.height = height
         self.players: list[Player] = [
-            Player(5, width, height),
-            Player(5, width, height),
+            Player(5, width, height, "PLayer A"),
+            Player(5, width, height, "Player B"),
         ]
-        self.turn = 1
+        self.turn = 0
+        self.background = Image("assests/background.png", anchor=Anchor(5, Vec(-2000, 300)))
         self.HUD = LeftBar(self.players[self.turn], anchor=Anchor(1, Vec(0, 700)))
-        self.board = TileBoard(tileVec, width, height, self.turn, Anchor(2))
+        self.board = TileBoard(tileVec, width, height, self.players[self.turn], self.turn, Anchor(2))
         self.dragger = Dragger()
-        super().__init__([self.board, self.HUD])
+        self.selectedScreen: DrawObject = self.board
+        self.readyScreen: ReadyScreen = ReadyScreen()
+        self.readyScreen.reset(self.players[self.turn].name, TEAM_COLORS[self.turn])
+        super().__init__([self.background, self.board, self.HUD, self.readyScreen])
 
     def changeTurn(self):
+        if self.readyScreen.fading() or not self.readyScreen.done:
+            return
         self.turn += 1
         self.turn %= len(self.players)
-        self.board.changeTurn(self.turn)
+        self.board.changeTurn(self.turn, self.players[self.turn])
         self.HUD.changePlayer(self.players[self.turn])
+        self.readyScreen.reset(self.players[self.turn].name, TEAM_COLORS[self.turn])
+        if self.hasType(TechTree):
+            self.toggleTechTree()
+
+    def toggleTechTree(self):
+        if self.hasType(TechTree):
+            self.board.deselectTile()
+            self.board.hidden = False
+            self.popType(TechTree)
+            self.selectedScreen = self.board
+        else:
+            self.board.hidden = True
+            self.addObj(self.players[self.turn].techTree)
+            self.selectedScreen = self.players[self.turn].techTree
 
     def onMousePress(self, x, y):
         self.dragger.update(Vec(x, y))
@@ -49,15 +70,24 @@ class Game(DrawObject):
     def onMouseDrag(self, x, y):
         movement = self.dragger.update(Vec(x, y))
         assert isinstance(movement, Vec)
-        self.board.anchor.center += movement
+        self.selectedScreen.anchor.center += movement
 
     def onKeyHold(self, keys: str):
         if "x" in keys:
-            self.board.anchor.scale += 0.02
+            self.selectedScreen.anchor.scale += 0.02
         if "z" in keys:
-            self.board.anchor.scale -= 0.02
+            self.selectedScreen.anchor.scale -= 0.02
 
-    def callSignalAny(self, signalName: str, **kwargs):
+    def tryBuy(self, techName: str | None = None , techCost: int | None = None) -> bool:
+        assert techName != None and techCost != None
+        currentPlayer = self.players[self.turn]
+        if currentPlayer.money >= techCost:
+            currentPlayer.money -= techCost
+            currentPlayer.techUnlocked.append(techName)
+            return True
+        return False
+
+    def callSignalAny(self, signalName: str, **kwargs) -> Any:
         match signalName:
             case "summon":
                 currentPlayer = self.players[self.turn]
@@ -71,5 +101,9 @@ class Game(DrawObject):
                 return True
             case "endTurn":
                 self.changeTurn()
+            case "toggleTechTree":
+                self.toggleTechTree()
+            case "tryBuy":
+                return self.tryBuy(**kwargs)
             case _:
                 assert False, f"Signal not found: {signalName}"

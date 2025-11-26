@@ -1,5 +1,7 @@
-from classes import DrawObject, Polygon, Label, Anchor, Vec, Button, Oval
+from classes import DrawObject, Polygon, Label, Anchor, Vec, Button, Oval, getTime
 from player import Player
+from cmu_graphics import app
+from animation import FadeAnimation
 
 
 class PlayerMoneyText(Label):
@@ -22,6 +24,15 @@ class EndTurnButton(Button):
         assert isinstance(self.parent, DrawObject)
         self.parent.callSignalAny("endTurn")
 
+class TechTreeButton(Button):
+    def __init__(self, **kwargs):
+        self.background = Oval(Vec(0, 0), 65, 65, borderColor="black", color="aqua")
+        self.text = Label("Tech tree", 16, "sacramento", anchor=Anchor(1, Vec(0, 40)))
+        super().__init__([self.background, self.text], **kwargs)
+
+    def callSignalPress(self, x, y):
+        assert isinstance(self.parent, DrawObject)
+        self.parent.callSignalAny("toggleTechTree")
 
 class LeftBar(DrawObject):
     def __init__(self, player: Player, **kwargs):
@@ -32,12 +43,14 @@ class LeftBar(DrawObject):
             borderColor="black",
         )
 
+        self.playerMoneyLabel = Label("Money", 20, anchor=Anchor(1, Vec(33, -125)))
         self.playerMoneyText = PlayerMoneyText(
             player, anchor=Anchor(1, Vec(33, -150)), size=20
         )
         self.endTurnButton = EndTurnButton(anchor=Anchor(1, Vec(37, -460)))
+        self.techTreeButton = TechTreeButton(anchor=Anchor(1, Vec(37, -340)))
         super().__init__(
-            [self.background, self.playerMoneyText, self.endTurnButton], **kwargs
+            [self.background, self.playerMoneyLabel, self.playerMoneyText, self.endTurnButton, self.techTreeButton], **kwargs
         )
         self.setZLayer(10)
 
@@ -49,3 +62,38 @@ class LeftBar(DrawObject):
             case "endTurn":
                 assert isinstance(self.parent, DrawObject)
                 self.parent.callSignalAny("endTurn")
+            case "toggleTechTree":
+                assert isinstance(self.parent, DrawObject)
+                self.parent.callSignalAny("toggleTechTree")
+
+class ReadyScreen(Button):
+    def __init__(self, **kwargs):
+        self.background = Polygon([Vec(-3000, -3000), Vec(-3000, 3000), Vec(3000, 3000), Vec(3000, -3000)], anchor = Anchor(), color = "black")
+        self.label = Label("", size = 30, color = "white")
+        super().__init__([self.background, self.label])
+        self.setZLayer(20)
+        self.done = False
+        self.delayTimer = getTime()
+
+    def reset(self, name, color):
+        self.label.text = f"{name} GET READY!"
+        self.label.color = color
+        self.label.anchor.center = Vec(app.width / 2, app.height/2)
+        self.anchor.opacity = 1
+        self.done = False
+        self.currentAnimation = None
+        self.delayTimer = getTime()
+
+    def fading(self):
+        if self.currentAnimation == None:
+            return False
+        return self.currentAnimation.getProgress() < 1
+
+    def callSignalPress(self, x, y):
+        if getTime() - self.delayTimer < 0.5:
+            return
+        if not self.done:
+            self.currentAnimation = FadeAnimation(self, getTime(), getTime() + 0.5)
+            self.done = True
+
+

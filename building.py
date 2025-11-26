@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from classes import TEAM_COLORS
 from classes import (
     Image,
     Button,
@@ -18,10 +19,12 @@ from unit import Unit, SwordUnit
 class BuildingStats:
     health: int = 3
     level: int = 1
+    income: int = 2
 
     def levelUp(self):
         self.health += 1
         self.level += 1
+        self.income += 1
 
 
 class BuildingChoiceButton(Button):
@@ -77,7 +80,6 @@ def showMenu(menu: BuildingMenu):
     LinearAnimation(menu, getTime(), getTime() + 0.3, Vec(0, 100))
 
 
-TEAM_COLORS = ["aqua", "red"]
 
 
 class BuildingHealthBarBlock(Polygon):

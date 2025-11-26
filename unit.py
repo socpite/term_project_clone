@@ -49,7 +49,7 @@ class Unit(DrawObject, ABC):
         self.stats: UnitStats = self.defaultStat()
         self.healthText = Label(
             str(self.stats.health),
-            color="black",
+            color="Purple",
             size=20,
             anchor=Anchor(1, Vec(135, -25)),
         )
@@ -92,13 +92,14 @@ class Unit(DrawObject, ABC):
 
     def takeTurn(self):
         assert self.turnLeft >= 1
+        self.setTurnLeft(self.turnLeft - 1)
 
     def setTurnLeft(self, turn: int):
         self.turnLeft = turn
         if self.turnLeft == 0:
-            self.anchor.opacity = 0.4
+            self.sprite.anchor.opacity = 0.6
         else:
-            self.anchor.opacity = 1
+            self.sprite.anchor.opacity = 1
 
     def resetTurnLeft(self):
         self.setTurnLeft(self.stats.turnCount)
@@ -108,7 +109,7 @@ class Unit(DrawObject, ABC):
         pass
 
 
-def meleeAttack(unit: Unit, direction: Vec, duration=0.2):
+def meleeAttack(unit: Unit, direction: Vec, duration=0.1):
     LinearAnimation(unit, getTime(), getTime() + duration, direction)
     LinearAnimation(
         unit, getTime() + duration, getTime() + duration * 2, direction * -1

@@ -6,9 +6,18 @@ from dataclasses import dataclass
 from unit import Unit, SwordUnit
 from building import Building, showMenu, BuildingMenu
 from tile import Tile
+from player import Player
 
 class TileBoard(DrawObject):
-    def __init__(self, vec: Vec, width: int, height: int, startTurn = 0, anchor: Anchor | None = Anchor()):
+    def __init__(
+        self, 
+        vec: Vec, 
+        width: int, 
+        height: int, 
+        startPlayer: Player, 
+        startTurn = 0, 
+        anchor: Anchor | None = Anchor()
+    ):
         vec2 = Vec(vec.x, -vec.y)
         self.width = width
         self.height = height
@@ -22,19 +31,28 @@ class TileBoard(DrawObject):
         self.board[4][4].building.hidden = False
         self.board[4][4].building.changeTeam(1)
         self.turn = startTurn
-        super().__init__([self.board[i][j] 
+        self.player = startPlayer
+        self.rock = Image("assests/rock.png", width = vec.x * (width + height), anchor = Anchor(1, vec * (-width) + Vec(0, 0)))
+        super().__init__([self.rock] + [self.board[i][j] 
                           for i in range(height) 
                           for j in range(width)], anchor)
         self.selected = None
 
-    def changeTurn(self, turn: int):
+    def changeTurn(self, turn: int, player: Player):
         self.deselectTile()
         self.turn = turn
+        self.player = player
         for i in range(self.height):
             for j in range(self.width):
                 tile = self.board[i][j]
                 if tile.unit != None:
                     tile.unit.resetTurnLeft()
+                self.player.money += self.getIncome(tile)
+
+    def getIncome(self, tile: Tile) -> int:
+        if not tile.building.hidden and tile.building.team == self.turn:
+            return tile.building.stats.income
+        return 0
 
     def summon(self, unit: Unit):
         assert isinstance(self.selected, Tile), "Summon called but no tile was selected"
@@ -46,7 +64,7 @@ class TileBoard(DrawObject):
     
     def canSelect(self, tile: Tile):
         if tile.unit != None:
-            return tile.unit.team == self.turn
+            return tile.unit.team == self.turn and tile.unit.turnLeft > 0
         return not tile.building.hidden and tile.building.team == self.turn
 
     def deselectTile(self):
@@ -114,18 +132,20 @@ class TileBoard(DrawObject):
             if alliedUnit.stats.isMelee:
                 self.selected.transferUnit(tile)
         else:
-            animationDuration = alliedUnit.attackAnimation(self.getVector(self.selected, tile))
+            alliedUnit.attackAnimation(self.getVector(self.selected, tile))
         
     def unitMove(self, tile: Tile):
         assert isinstance(self.selected, Tile), "No tile selected"
         assert isinstance(self.selected.unit, Unit), "No unit found on selected tile"
         assert self.selected.unit.team == self.turn, "Selected unit is not the same team"
+        unit = self.selected.unit
         if self.checkValidMove(tile):
             if isinstance(tile.unit, Unit):
                 assert tile.unit.team != self.turn, "Attacking same team"
                 self.unitAttack(tile)
             else:
                 self.selected.transferUnit(tile)
+            unit.takeTurn()
         self.deselectTile()
         
     def onClick(self, tile: Tile, x, y):
