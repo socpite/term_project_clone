@@ -24,13 +24,29 @@ This project is a 2 player name, based on the famous mobile title _Battle of Pol
 
 I rewrote all drawing and structure all objects as part of a tree to better handle moving, rotating, scaling, add/remove objects.
 
+The objects Hiearchy:
+- main
++ Game, Menu (will be added later)
++ Board, HUD elements
++ Tiles, Units, Buttons
++ Tile componnts, Unit components, Shapes
++ Basic classes and animations
+
 ### Algorithmic Plan
 
 The game will use lots of smooth animations that makes it feel like a polished mobile game.
 
+The game implements auto tech tree formation and a robust unit / building classes that allows easy adding more units/building/upgrades
+
+Implements longest path in a DAG and drawing graph on a plane.
+
 ### Timeline Plan
-_A timeline for when you intend to complete the major features of the project._
+
+- Unit menu that allows healing and building new stuff
+- More sprites
+- Ranged units
+- More upgrades
 
 ### Module List
 
-_A list of all external modules/hardware/technologies you are planning to use in your project. Note that any such modules must be approved by a tech demo. If you are not planning to use any additional modules, that’s okay, just say so._
+- Cmu Graphics and builtin python libraries
