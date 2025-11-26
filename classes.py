@@ -248,7 +248,7 @@ class Oval(Shape):
 
         # TODO: Implement for rotated ovals too
         return (x - position.x) ** 2 / (width**2) + (y - position.y) ** 2 / (
-            width**2
+            height**2
         ) - 1 < EPS
 
 

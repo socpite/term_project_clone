@@ -68,11 +68,13 @@ class Terrain(Image):
     def __init__(
         self, anchor: Anchor, id: AllTerrain = "grass", zLayer=1
     ):
+        self.id = id
         super().__init__(
             "assests/" + id + ".png", zLayer=zLayer, anchor=anchor, name=id
         )
 
     def changeId(self, id: AllTerrain):
+        self.id = id
         self.url = "assests/" + id + ".png"
 
 

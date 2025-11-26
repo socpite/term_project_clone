@@ -17,7 +17,7 @@ from unit import Unit, SwordUnit
 
 @dataclass
 class BuildingStats:
-    health: int = 3
+    health: int = 7
     level: int = 1
     income: int = 2
 
@@ -114,7 +114,7 @@ class BuildingHealthBar(DrawObject):
         anchor: Anchor,
         borderWidth: float = 2,
     ):
-        self.blocks: list[Shape | DrawObject] = [
+        self.blocks: list[BuildingHealthBarBlock] = [
             BuildingHealthBarBlock(
                 team,
                 width / count,
@@ -131,6 +131,14 @@ class BuildingHealthBar(DrawObject):
             assert isinstance(obj, BuildingHealthBarBlock)
             obj.changeTeam(team)
 
+    def takeDamage(self, damage: int, team: int) -> bool:
+        for block in self.blocks:
+            if damage == 0:
+                break
+            if block.team != team:
+                block.changeTeam(team)
+                damage -= 1
+        return self.blocks[-1].team == team
 
 class Building(DrawObject):
     BUILDING_ZLAYER = 2
@@ -160,5 +168,9 @@ class Building(DrawObject):
 
     def changeTeam(self, team):
         self.healthBar.changeTeam(team)
-        self.sprite.url = self.getUrl()
         self.team = team
+        self.sprite.url = self.getUrl()
+
+    def takeDamage(self, damage, team):
+        if self.healthBar.takeDamage(damage, team):
+            self.changeTeam(team)

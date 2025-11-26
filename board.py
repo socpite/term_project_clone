@@ -7,6 +7,7 @@ from unit import Unit, SwordUnit
 from building import Building, showMenu, BuildingMenu
 from tile import Tile
 from player import Player
+import random
 
 class TileBoard(DrawObject):
     def __init__(
@@ -25,11 +26,10 @@ class TileBoard(DrawObject):
                                          for j in range(width)] 
                                         for i in range(height)]
         self.board[0][0].setUnit(SwordUnit())
-        self.board[0][1].setTerrain("mountain")
-        self.board[1][1].setTerrain("mountain")
         self.board[2][2].building.hidden = False
-        self.board[4][4].building.hidden = False
-        self.board[4][4].building.changeTeam(1)
+        self.board[height-2][width-2].building.hidden = False
+        self.board[height-2][width-2].building.changeTeam(1)
+        self.generateMap()
         self.turn = startTurn
         self.player = startPlayer
         self.rock = Image("assests/rock.png", width = vec.x * (width + height), anchor = Anchor(1, vec * (-width) + Vec(0, 0)))
@@ -37,6 +37,14 @@ class TileBoard(DrawObject):
                           for i in range(height) 
                           for j in range(width)], anchor)
         self.selected = None
+
+    def generateMap(self):
+        for i in range(self.height):
+            for j in range(self.width):
+                if not self.board[i][j].building.hidden:
+                    continue
+                if random.randint(0, 10) == 0:
+                    self.board[i][j].setTerrain("mountain")
 
     def changeTurn(self, turn: int, player: Player):
         self.deselectTile()
@@ -110,6 +118,9 @@ class TileBoard(DrawObject):
         if isinstance(tile.unit, Unit):
             if tile.unit.team == unit.team:
                 return False
+        print(tile.terrain.id)
+        if tile.terrain.id == "mountain" and not ("Climbing" in self.player.techUnlocked):
+            return False
         return True
 
     def getVector(self, tile1: Tile, tile2: Tile):
@@ -121,18 +132,23 @@ class TileBoard(DrawObject):
         assert self.selected.unit.team == self.turn, "Selected unit is not the same team"
         alliedUnit = self.selected.unit
 
-        assert isinstance(tile.unit, Unit), "Attacking empty tile"
-        enemyUnit = tile.unit
+        if isinstance(tile.unit, Unit):
+            enemyUnit = tile.unit
 
-        assert alliedUnit.team != enemyUnit.team, "Attacking same team"
+            assert alliedUnit.team != enemyUnit.team, "Attacking same team"
 
-        enemyUnit.takeDamage(alliedUnit.stats.attack)
-        if enemyUnit.isDead():
-            tile.removeUnit()
-            if alliedUnit.stats.isMelee:
-                self.selected.transferUnit(tile)
-        else:
+            enemyUnit.takeDamage(alliedUnit.stats.attack)
+            if enemyUnit.isDead():
+                tile.removeUnit()
+                if alliedUnit.stats.isMelee:
+                    self.selected.transferUnit(tile)
+            else:
+                alliedUnit.attackAnimation(self.getVector(self.selected, tile))
+        elif not tile.building.hidden:
+            tile.building.takeDamage(alliedUnit.stats.attack, self.turn)
             alliedUnit.attackAnimation(self.getVector(self.selected, tile))
+        else:
+            print("Attacking nothing")
         
     def unitMove(self, tile: Tile):
         assert isinstance(self.selected, Tile), "No tile selected"
@@ -140,8 +156,8 @@ class TileBoard(DrawObject):
         assert self.selected.unit.team == self.turn, "Selected unit is not the same team"
         unit = self.selected.unit
         if self.checkValidMove(tile):
-            if isinstance(tile.unit, Unit):
-                assert tile.unit.team != self.turn, "Attacking same team"
+            if isinstance(tile.unit, Unit) or (not tile.building.hidden 
+                                               and tile.building.team != self.turn):
                 self.unitAttack(tile)
             else:
                 self.selected.transferUnit(tile)
