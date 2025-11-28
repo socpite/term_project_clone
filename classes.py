@@ -135,6 +135,10 @@ class Shape(ABC):
         newAnchor = anchor.apply(self.anchor)
         return [(self, newAnchor)]
 
+    def detatch(self):
+        assert isinstance(self.parent, DrawObject)
+        self.parent.popExact(self)
+
     @abstractmethod
     def _draw(self, anchor: Anchor):
         pass
@@ -247,9 +251,7 @@ class Oval(Shape):
         height = anchor.scale * self.height
 
         # TODO: Implement for rotated ovals too
-        return (x - position.x) ** 2 / (width**2) + (y - position.y) ** 2 / (
-            height**2
-        ) - 1 < EPS
+        return (x - position.x) ** 2 / ((width/2)**2) + (y - position.y) ** 2 / ((height/2)**2) - 1 < EPS
 
 
 class Image(Shape):
@@ -263,8 +265,9 @@ class Image(Shape):
         anchor: Anchor | None = None,
         zLayer=0,
         name="Image",
+        **kwargs,
     ):
-        super().__init__(anchor, zLayer=zLayer, name=name)
+        super().__init__(anchor, zLayer=zLayer, name=name, **kwargs)
         self.url = url
         imgWidth, imgHeight = getImageSize(url)
         if width == None:
@@ -286,7 +289,7 @@ class Image(Shape):
             width=self.width * anchor.scale,
             height=self.height * anchor.scale,
             opacity=math.ceil(anchor.opacity * 100),
-            rotateAngle=math.degrees(anchor.rotation),
+            rotateAngle=-math.degrees(anchor.rotation),
         )
 
     def checkInside(self, x, y, anchor: Anchor):
@@ -376,6 +379,8 @@ class DrawObject:
             if isinstance(obj, Shape):
                 obj.zLayer = val
             else:
+                print(val)
+                print(type(obj))
                 obj.setZLayer(val)
 
     def checkInside(self, x: float, y: float, anchor: Anchor) -> bool:
@@ -385,6 +390,8 @@ class DrawObject:
         return False
 
     def checkHitAllButtonsPress(self, x, y, anchor: Anchor):
+        if self.hidden:
+            return
         for obj in self.objects:
             if isinstance(obj, Button):
                 obj.checkHitsPress(x, y, anchor.apply(self.anchor))
@@ -392,6 +399,8 @@ class DrawObject:
                 obj.checkHitAllButtonsPress(x, y, anchor.apply(self.anchor))
 
     def checkHitAllButtonsRelease(self, x, y, anchor: Anchor):
+        if self.hidden:
+            return
         for obj in self.objects:
             if isinstance(obj, Button):
                 obj.checkHitsRelease(x, y, anchor.apply(self.anchor))
@@ -413,6 +422,9 @@ class DrawObject:
                 self.objects.pop(i)
                 return True
         return False
+    
+    def popExact(self, obj):
+        self.objects.remove(obj)
 
     def hasType(self, t: type) -> bool:
         for i in range(len(self.objects)):
@@ -426,8 +438,14 @@ class DrawObject:
                 return self.objects[i]
         return None
 
+    def detatch(self):
+        assert isinstance(self.parent, DrawObject)
+        self.parent.popExact(self)
+
+
     def callSignalAny(self, signalName: str, **kwargs) -> Any:
-        pass
+        if isinstance(self.parent, DrawObject):
+            self.parent.callSignalAny(signalName, **kwargs)
 
 class Line(Shape):
     def __init__(
@@ -462,10 +480,14 @@ class Line(Shape):
 
 class Button(DrawObject):
     def checkHitsPress(self, x: float, y: float, anchor: Anchor):
+        if self.hidden:
+            return
         if self.checkInside(x, y, anchor):
             self.callSignalPress(x, y)
 
     def checkHitsRelease(self, x: float, y: float, anchor: Anchor):
+        if self.hidden:
+            return
         if self.checkInside(x, y, anchor):
             self.callSignalRelease(x, y)
 

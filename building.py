@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from classes import TEAM_COLORS
+from abc import ABC, abstractmethod
 from classes import (
     Image,
     Button,
@@ -11,76 +12,18 @@ from classes import (
     Shape,
     getTime,
 )
-from animation import LinearAnimation
-from unit import Unit, SwordUnit
-
 
 @dataclass
 class BuildingStats:
     health: int = 7
     level: int = 1
     income: int = 2
+    cost: int = 10
 
     def levelUp(self):
         self.health += 1
         self.level += 1
         self.income += 1
-
-
-class BuildingChoiceButton(Button):
-    def __init__(self, unit: Unit, **kwargs):
-        self.backgound = Oval(Vec(0, 0), 60, 60, color="purple")
-        unit.anchor = Anchor(0.5, Vec(-50, 0))
-        self.unit = unit
-        super().__init__([self.backgound, self.unit], **kwargs)
-
-    def callSignalRelease(self, x, y):
-        assert isinstance(self.parent, DrawObject), (
-            "BuildingChoiceButton's parent is not DrawObject"
-        )
-        self.parent.callSignalAny("summon", unit=self.unit)
-
-
-class BuildingMenu(DrawObject):
-    def __init__(
-        self,
-        unitsAvailable: list[Unit],
-        anchor: Anchor = Anchor(),
-        name="DrawObject",
-        hidden: bool = False,
-        parent: "DrawObject | None" = None,
-    ):
-        self.background = Polygon(
-            [Vec(0, 0), Vec(3200, 0), Vec(3200, 100), Vec(0, 100)], Anchor(), color="black"
-        )
-        self.buttons: list[DrawObject | Shape] = []
-        for i in range(len(unitsAvailable)):
-            self.buttons.append(
-                BuildingChoiceButton(
-                    unitsAvailable[i], anchor=Anchor(1, Vec(100 * (i + 1), 50))
-                )
-            )
-        super().__init__([self.background] + self.buttons, anchor, name, hidden, parent)
-        self.setZLayer(6)
-
-    def callSignalAny(self, signalName: str, **kwargs):
-        match signalName:
-            case "summon":
-                assert isinstance(self.parent, DrawObject), (
-                    "Parent of BuildingMenu is not DrawObject"
-                )
-                assert "unit" in kwargs, "Summon without unit defined"
-                self.parent.callSignalAny("summon", unit=kwargs["unit"])
-            case _:
-                assert False, "Unknown signal"
-
-
-def showMenu(menu: BuildingMenu):
-    menu.anchor.center -= Vec(0, 100)
-    LinearAnimation(menu, getTime(), getTime() + 0.3, Vec(0, 100))
-
-
-
 
 class BuildingHealthBarBlock(Polygon):
     def __init__(
@@ -112,7 +55,7 @@ class BuildingHealthBar(DrawObject):
         width: float,
         height: float,
         anchor: Anchor,
-        borderWidth: float = 2,
+        borderWidth: float = 1,
     ):
         self.blocks: list[BuildingHealthBarBlock] = [
             BuildingHealthBarBlock(
@@ -140,28 +83,42 @@ class BuildingHealthBar(DrawObject):
                 damage -= 1
         return self.blocks[-1].team == team
 
-class Building(DrawObject):
+class Building(DrawObject, ABC):
     BUILDING_ZLAYER = 2
 
     def __init__(
         self,
-        team,
         buildingType="building",
-        stats=BuildingStats(),
+        team: int = 0,
         anchor: Anchor | None = None,
     ):
         self.team = team
-        self.stats = stats
+        self.stats = self.getDefaultStat()
         self.buildingType = buildingType
         self.healthBar = BuildingHealthBar(
-            team, stats.health, 70, 10, anchor=Anchor(1, Vec(60, -40))
+            team, self.stats.health, 70, 10, anchor=Anchor(1, Vec(60, -40))
         )
         self.sprite = Image(self.getUrl())
         super().__init__([self.sprite, self.healthBar], anchor=anchor)
         self.setZLayer(self.BUILDING_ZLAYER)
+        self.healthBar.setZLayer(4)
 
-    def getMenu(self):
-        return BuildingMenu([SwordUnit()])
+    @abstractmethod
+    def getDefaultStat(self) -> BuildingStats:
+        pass
+
+    def assign(self, other: "Building"):
+        self.buildingType = other.buildingType
+        self.stats = other.stats
+        self.healthBar = BuildingHealthBar(
+            self.team, self.stats.health, 70, 10, anchor=Anchor(1, Vec(60, -40))
+        )
+        self.popType(BuildingHealthBar)
+        self.addObj(self.healthBar)
+        self.changeTeam(other.team)
+        self.setZLayer(self.BUILDING_ZLAYER)
+        self.healthBar.setZLayer(4)
+        self.hidden = False
 
     def getUrl(self):
         return f"assests/{self.buildingType}_{self.team}_{self.stats.level}.png"
@@ -174,3 +131,31 @@ class Building(DrawObject):
     def takeDamage(self, damage, team):
         if self.healthBar.takeDamage(damage, team):
             self.changeTeam(team)
+
+class Tower(Building):
+    def __init__(self, **kwargs):
+        super().__init__("building", **kwargs)
+
+    def getDefaultStat(self):
+        return BuildingStats(20, 1, 5, 30)
+
+class Mine(Building):
+    def __init__(self, **kwargs):
+        super().__init__("mine", **kwargs)
+
+    def getDefaultStat(self):
+        return BuildingStats(10, 1, 10, 15)
+
+class Farm(Building):
+    def __init__(self, **kwargs):
+        super().__init__("farm", **kwargs)
+
+    def getDefaultStat(self):
+        return BuildingStats(5, 1, 5, 5)
+
+class Lumberhut(Building):
+    def __init__(self, **kwargs):
+        super().__init__("lumberhut", **kwargs)
+
+    def getDefaultStat(self):
+        return BuildingStats(7, 1, 7, 8)

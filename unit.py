@@ -2,9 +2,10 @@ import dataclasses
 from dataclasses import dataclass
 import math
 from classes import Image, Anchor, getTime, Vec, DrawObject, Label
-from animation import LinearAnimation
+from animation import LinearAnimation, destroyAnimation
 from abc import ABC, abstractmethod
-
+from hud import SummonMenu
+from building import Building
 
 @dataclass
 class UnitStats:
@@ -15,6 +16,7 @@ class UnitStats:
     cost: int = 3
     dex: int = 1
     turnCount: int = 2
+    attackRange: int = 1
     isMelee: bool = False
 
     def takeDamage(self, damage: int):
@@ -28,7 +30,6 @@ class UnitStats:
             case _:
                 assert False, "Unknown unit"
 
-
 class Unit(DrawObject, ABC):
     DEFAULT_Z_LAYER = 3
 
@@ -38,10 +39,10 @@ class Unit(DrawObject, ABC):
         anchor: Anchor | None = None,
         zLayer: int = DEFAULT_Z_LAYER,
         team: int = 0,
-        direction: int = 1,
+        direction: int = 0,
     ):
         self.sprite = Image(
-            f"assests/{unitType}_{team}_{direction}.png", anchor=anchor, zLayer=zLayer
+            f"assests/{unitType}_{team}_{direction}.png", zLayer=zLayer
         )
         self.unitType = unitType
         self.team = team
@@ -49,14 +50,17 @@ class Unit(DrawObject, ABC):
         self.stats: UnitStats = self.defaultStat()
         self.healthText = Label(
             str(self.stats.health),
-            color="Purple",
-            size=20,
+            color="Red",
+            size=30,
             anchor=Anchor(1, Vec(135, -25)),
         )
         super().__init__([self.sprite, self.healthText], name = unitType, anchor = anchor)
         self.setZLayer(zLayer)
         self.healthText.zLayer = 10
         self.turnLeft = 0
+        if self.name == "faisal":
+            self.sprite.anchor.scale *= 0.2
+            self.sprite.anchor.center += Vec(0, 0)
 
     @abstractmethod
     def defaultStat(self) -> UnitStats:
@@ -121,7 +125,41 @@ class SwordUnit(Unit):
         super().__init__("sword", **kwargs)
 
     def defaultStat(self) -> UnitStats:
-        return UnitStats(15, 5, 2, 5, 3, 1, 2, True)
+        return UnitStats(15, 5, 2, 5, 3, 1, 2, 1, True)
 
-    def attackAnimation(self, direction: Vec, duration=0.2):
+    def attackAnimation(self, direction: Vec, duration=0.1):
         meleeAttack(self, direction, duration)
+
+class ManUnit(Unit):
+    def __init__(self, **kwargs):
+        super().__init__("man", **kwargs)
+
+    def defaultStat(self) -> UnitStats:
+        return UnitStats(10, 3, 0, 0, 2, 1, 2, 1, True)
+
+    def attackAnimation(self, direction: Vec, duration=0.1):
+        meleeAttack(self, direction, duration)
+
+class FaisalUnit(Unit):
+    def __init__(self, **kwargs):
+        super().__init__("faisal", **kwargs)
+
+    def defaultStat(self) -> UnitStats:
+        return UnitStats(30, 10, 4, 0, 10, 2, 1, True)
+
+    def attackAnimation(self, direction: Vec, duration=0.1):
+        meleeAttack(self, direction, duration)
+
+class Archer(Unit):
+    def __init__(self, **kwargs):
+        super().__init__("archer", **kwargs)
+
+    def defaultStat(self) -> UnitStats:
+        return UnitStats(10, 4, 1, 0, 5, 1, 10, 3, False)
+
+    def attackAnimation(self, direction: Vec, duration=0.1):
+        self.changeDirection(direction)
+        arrow = Image("assests/arrow.png", position=Vec(0, 0), zLayer=10, anchor=Anchor(1, Vec(50, 50), rotation=(direction * (1)).getAngle()))
+        LinearAnimation(arrow, getTime(), getTime() + duration, direction / self.anchor.scale)
+        destroyAnimation(arrow, getTime(), getTime() + duration)
+        self.addObj(arrow)

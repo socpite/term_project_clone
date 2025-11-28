@@ -1,16 +1,45 @@
-from classes import DrawObject, Polygon, Label, Anchor, Vec, Button, Oval, getTime
+from classes import DrawObject, Polygon, Label, Anchor, Vec, Button, Oval, getTime, Shape
 from player import Player
 from cmu_graphics import app
-from animation import FadeAnimation
+from animation import FadeAnimation, LinearAnimation
+from typing import Tuple
 
+class SummonMenuButton(Button):
+    def __init__(self, summonObj: DrawObject | Shape, cost, **kwargs):
+        self.cost = cost
+        self.backgound = Oval(Vec(0, 0), 60, 60, color="purple")
+        self.summonObj = summonObj
+        self.costLabel = Label(str(cost) + "$", color = "white", anchor = Anchor(1, Vec(30, 30)))
+        super().__init__([self.backgound, self.summonObj, self.costLabel], **kwargs)
+
+    def callSignalRelease(self, x, y):
+        self.callSignalAny("summon", obj=self.summonObj, cost = self.cost)
+
+class SummonMenu(DrawObject):
+    def __init__(
+        self,
+        options : list[Tuple[DrawObject | Shape, int]],
+        anchor: Anchor = Anchor(),
+        name="DrawObject",
+        hidden: bool = False,
+        parent: "DrawObject | None" = None,
+    ):
+        self.background = Polygon(
+            [Vec(0, 0), Vec(3200, 0), Vec(3200, 100), Vec(0, 100)], Anchor(), color="black"
+        )
+        self.buttons = [SummonMenuButton(
+            x[0], x[1], anchor = Anchor(1, Vec(100 * (i+1), 50)))
+            for i, x  in enumerate(options)]
+        super().__init__([self.background] + self.buttons, anchor, name, hidden, parent)
+        self.setZLayer(6)
 
 class PlayerMoneyText(Label):
     def __init__(self, player: Player, **kwargs):
-        super().__init__(str(player.money), **kwargs)
+        super().__init__(str(player.money) + "$", **kwargs)
         self.player = player
 
     def _draw(self, anchor: Anchor):
-        self.text = str(self.player.money)
+        self.text = str(self.player.money) + "$"
         super()._draw(anchor)
 
 
@@ -96,4 +125,8 @@ class ReadyScreen(Button):
             self.currentAnimation = FadeAnimation(self, getTime(), getTime() + 0.5)
             self.done = True
 
+
+def showMenu(menu: SummonMenu):
+    menu.anchor.center -= Vec(0, 100)
+    LinearAnimation(menu, getTime(), getTime() + 0.3, Vec(0, 100))
 

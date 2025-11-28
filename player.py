@@ -28,7 +28,7 @@ ALL_TECHS = {
         },
     "Mining": {
         "dependencies": ["Climbing"],
-        "cost": 5
+        "cost": 10
     },
     "Roads": {
         "dependencies": [],
@@ -36,12 +36,48 @@ ALL_TECHS = {
     },
     "Road Engineer": {
         "dependencies": ["Roads"],
-        "cost": 5
+        "cost": 10
     },
     "Road Machine": {
         "dependencies": ["Road Engineer", "Mining"],
-        "cost": 5
-    }
+        "cost": 15
+    },
+    "Swords": {
+        "dependencies": ["Mining"],
+        "cost": 15
+    },
+    "Farming": {
+        "dependencies": [],
+        "cost": 10
+    },
+    "Lumber": {
+        "dependencies": [],
+        "cost": 15
+    },
+    "Tower": {
+        "dependencies": ["Farming", "Lumber", "Mining"],
+        "cost": 30,
+    },
+    "Combat I": {
+        "dependencies": [],
+        "cost": 15,
+    },
+    "Camel Riding": {
+        "dependencies": ["Combat I"],
+        "cost": 15
+    },
+    "Archery": {
+        "dependencies": ["Combat I", "Lumber"],
+        "cost": 30
+    },
+    "Combat II": {
+        "dependencies": ["Combat I"],
+        "cost": 30,
+    },
+    "Faisal": {
+        "dependencies": ["Combat II"],
+        "cost": 30
+    },
 
 }
 
@@ -87,9 +123,9 @@ class TechTree(DrawObject):
             for techNodeB in self.flatlist:
                 if techNodeB.name in ALL_TECHS[techNode.name]["dependencies"]:
                     self.edges.append(getEdge(techNodeB, techNode))
-                    
+        self.lastOpen = 0
 
-        super().__init__([self.background] + self.flatlist + self.edges, 
+        super().__init__([self.background] + self.edges + self.flatlist, 
                          **kwargs)
         print([x.anchor for x in self.objects])
 

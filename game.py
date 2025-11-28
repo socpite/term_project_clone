@@ -4,6 +4,8 @@ from animation import Animation, LinearAnimation
 from player import Player, TechTree
 from hud import LeftBar, ReadyScreen
 from typing import Any
+from building import Building
+from tile import Road
 
 
 class Dragger:
@@ -29,8 +31,8 @@ class Game(DrawObject):
         self.width = width
         self.height = height
         self.players: list[Player] = [
-            Player(5, width, height, "PLayer A"),
-            Player(5, width, height, "Player B"),
+            Player(1000, width, height, "PLayer A"),
+            Player(50, width, height, "Player B"),
         ]
         self.turn = 0
         self.background = Image("assests/background.png", anchor=Anchor(5, Vec(-2000, 300)))
@@ -54,6 +56,7 @@ class Game(DrawObject):
             self.toggleTechTree()
 
     def toggleTechTree(self):
+        self.board.deselectTile()
         if self.hasType(TechTree):
             self.board.deselectTile()
             self.board.hidden = False
@@ -90,14 +93,30 @@ class Game(DrawObject):
     def callSignalAny(self, signalName: str, **kwargs) -> Any:
         match signalName:
             case "summon":
+                assert "obj" in kwargs
+                obj = kwargs["obj"]
+                assert "cost" in kwargs
+                cost = kwargs["cost"]
                 currentPlayer = self.players[self.turn]
-                assert "unit" in kwargs, "Summon called without unit"
-                unit: Unit = kwargs["unit"]
-                if currentPlayer.money < unit.stats.cost:
+                currentPlayer.money -= cost
+                if currentPlayer.money < cost:
                     return False
-                currentPlayer.money -= unit.stats.cost
-                unit.team = self.turn
-                self.board.summon(unit)
+                if isinstance(obj, Unit):
+                    unit: Unit = obj
+                    unit.team = self.turn
+                    if "Combat I" in currentPlayer.techUnlocked:
+                        unit.stats.health += 1
+                        unit.stats.attack += 1
+                    if "Combat II" in currentPlayer.techUnlocked:
+                        unit.stats.health += 2
+                        unit.stats.attack += 2
+                    self.board.summon(unit)
+                elif isinstance(obj, Building):
+                    building: Building = obj
+                    building.team = self.turn
+                    self.board.summon(building)
+                elif isinstance(obj, Road):
+                    self.board.buildRoad()
                 return True
             case "endTurn":
                 self.changeTurn()

@@ -69,3 +69,19 @@ class LinearAnimation(Animation):
 class FadeAnimation(Animation):
     def process(self, delta):
         self.obj.anchor.opacity -= delta
+
+class destroyAnimation(Animation):
+    def process(self, delta):
+        return
+
+    def processGlobal(self) -> bool:
+        newProgess = self.transFunc(self.getProgress())
+        if 1 - self.lastProgress < EPS:
+            if self.obj.parent != None:
+                self.obj.detatch()
+            return True
+        if newProgess - self.lastProgress < EPS:
+            return False
+        self.process(newProgess - self.lastProgress)
+        self.lastProgress = newProgess
+        return False
