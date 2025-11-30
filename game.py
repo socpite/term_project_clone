@@ -25,24 +25,24 @@ class Game(DrawObject):
     def __init__(
         self,
         tileVec: Vec = Vec(20, 10),
-        width: int = 10,
-        height: int = 10,
+        width: int = 16,
+        height: int = 16,
     ):
         self.width = width
         self.height = height
         self.players: list[Player] = [
-            Player(1000, width, height, "PLayer A"),
-            Player(50, width, height, "Player B"),
+            Player(10, width, height, "Blue"),
+            Player(10, width, height, "Red"),
         ]
         self.turn = 0
-        self.background = Image("assests/background.png", anchor=Anchor(5, Vec(-2000, 300)))
         self.HUD = LeftBar(self.players[self.turn], anchor=Anchor(1, Vec(0, 700)))
         self.board = TileBoard(tileVec, width, height, self.players[self.turn], self.turn, Anchor(2))
         self.dragger = Dragger()
         self.selectedScreen: DrawObject = self.board
         self.readyScreen: ReadyScreen = ReadyScreen()
         self.readyScreen.reset(self.players[self.turn].name, TEAM_COLORS[self.turn])
-        super().__init__([self.background, self.board, self.HUD, self.readyScreen])
+        self.turnCount = 1
+        super().__init__([self.board, self.HUD, self.readyScreen])
 
     def changeTurn(self):
         if self.readyScreen.fading() or not self.readyScreen.done:
@@ -52,6 +52,9 @@ class Game(DrawObject):
         self.board.changeTurn(self.turn, self.players[self.turn])
         self.HUD.changePlayer(self.players[self.turn])
         self.readyScreen.reset(self.players[self.turn].name, TEAM_COLORS[self.turn])
+        if self.turn == 0:
+            self.turnCount += 1
+            self.HUD.setTurn(self.turnCount)
         if self.hasType(TechTree):
             self.toggleTechTree()
 
@@ -98,9 +101,9 @@ class Game(DrawObject):
                 assert "cost" in kwargs
                 cost = kwargs["cost"]
                 currentPlayer = self.players[self.turn]
-                currentPlayer.money -= cost
                 if currentPlayer.money < cost:
                     return False
+                currentPlayer.money -= cost
                 if isinstance(obj, Unit):
                     unit: Unit = obj
                     unit.team = self.turn
@@ -124,5 +127,11 @@ class Game(DrawObject):
                 self.toggleTechTree()
             case "tryBuy":
                 return self.tryBuy(**kwargs)
+            case "updateRoadCount":
+                self.HUD.roadCountText.text = str(kwargs.get("value", 0))
+            case "playerWin":
+                assert isinstance(self.parent, DrawObject)
+                winnerId = kwargs.get("id", 0)
+                self.parent.callSignalAny("playerWin", playerName = self.players[winnerId].name, color = TEAM_COLORS[winnerId])
             case _:
                 assert False, f"Signal not found: {signalName}"

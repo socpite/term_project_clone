@@ -84,7 +84,7 @@ class BuildingHealthBar(DrawObject):
         return self.blocks[-1].team == team
 
 class Building(DrawObject, ABC):
-    BUILDING_ZLAYER = 2
+    BUILDING_ZLAYER = 4
 
     def __init__(
         self,
@@ -144,18 +144,18 @@ class Mine(Building):
         super().__init__("mine", **kwargs)
 
     def getDefaultStat(self):
-        return BuildingStats(10, 1, 10, 15)
+        return BuildingStats(10, 1, 5, 15)
 
 class Farm(Building):
     def __init__(self, **kwargs):
         super().__init__("farm", **kwargs)
 
     def getDefaultStat(self):
-        return BuildingStats(5, 1, 5, 5)
+        return BuildingStats(5, 1, 1, 5)
 
 class Lumberhut(Building):
     def __init__(self, **kwargs):
         super().__init__("lumberhut", **kwargs)
 
     def getDefaultStat(self):
-        return BuildingStats(7, 1, 7, 8)
+        return BuildingStats(7, 1, 3, 8)

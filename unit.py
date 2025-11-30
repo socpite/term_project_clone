@@ -4,8 +4,6 @@ import math
 from classes import Image, Anchor, getTime, Vec, DrawObject, Label
 from animation import LinearAnimation, destroyAnimation
 from abc import ABC, abstractmethod
-from hud import SummonMenu
-from building import Building
 
 @dataclass
 class UnitStats:
@@ -145,7 +143,7 @@ class FaisalUnit(Unit):
         super().__init__("faisal", **kwargs)
 
     def defaultStat(self) -> UnitStats:
-        return UnitStats(30, 10, 4, 0, 10, 2, 1, True)
+        return UnitStats(30, 10, 4, 0, 10, 2, 9, 1, True)
 
     def attackAnimation(self, direction: Vec, duration=0.1):
         meleeAttack(self, direction, duration)
@@ -155,7 +153,7 @@ class Archer(Unit):
         super().__init__("archer", **kwargs)
 
     def defaultStat(self) -> UnitStats:
-        return UnitStats(10, 4, 1, 0, 5, 1, 10, 3, False)
+        return UnitStats(10, 4, 1, 0, 5, 1, 2, 3, False)
 
     def attackAnimation(self, direction: Vec, duration=0.1):
         self.changeDirection(direction)
@@ -163,3 +161,48 @@ class Archer(Unit):
         LinearAnimation(arrow, getTime(), getTime() + duration, direction / self.anchor.scale)
         destroyAnimation(arrow, getTime(), getTime() + duration)
         self.addObj(arrow)
+
+class CamelRider(Unit):
+    def __init__(self, **kwargs):
+        super().__init__("camel_rider", **kwargs)
+
+    def defaultStat(self) -> UnitStats:
+        return UnitStats(10, 5, 1, 0, 4, 3, 2, 1, True)
+
+    def attackAnimation(self, direction: Vec, duration=0.1):
+        meleeAttack(self, direction, duration)
+
+class Engineer(Unit):
+    def __init__(self, **kwargs):
+        super().__init__("engineer", **kwargs)
+
+    def defaultStat(self) -> UnitStats:
+        return UnitStats(5, 1, 1, 0, 10, 1, 2, 1, True)
+
+    def attackAnimation(self, direction: Vec, duration=0.1):
+        meleeAttack(self, direction, duration)
+
+class RoadMachine(Unit):
+    def __init__(self, **kwargs):
+        super().__init__("road_machine", **kwargs)
+
+    def defaultStat(self) -> UnitStats:
+        return UnitStats(15, 1, 1, 0, 10, 1, 2, 1, True)
+
+    def attackAnimation(self, direction: Vec, duration=0.1):
+        meleeAttack(self, direction, duration)
+
+class Catapult(Unit):
+    def __init__(self, **kwargs):
+        super().__init__("catapult", **kwargs)
+
+    def defaultStat(self) -> UnitStats:
+        return UnitStats(5, 10, 0, 0, 10, 1, 2, 4, False)
+
+    def attackAnimation(self, direction: Vec, duration=0.3):
+        self.changeDirection(direction)
+        arrow = Image("assests/catapult_rock.png", position=Vec(0, 0), zLayer=10, anchor=Anchor(1, Vec(50, 50), rotation=(direction * (1)).getAngle()))
+        LinearAnimation(arrow, getTime(), getTime() + duration, direction / self.anchor.scale)
+        destroyAnimation(arrow, getTime(), getTime() + duration)
+        self.addObj(arrow)
+

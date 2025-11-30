@@ -1,13 +1,14 @@
-from classes import DrawObject, Polygon, Label, Anchor, Vec, Button, Oval, getTime, Shape
+from classes import DrawObject, Polygon, Label, Anchor, Vec, Button, Oval, getTime, Shape, Image
 from player import Player
 from cmu_graphics import app
 from animation import FadeAnimation, LinearAnimation
 from typing import Tuple
+from unit import Catapult, SwordUnit
 
 class SummonMenuButton(Button):
     def __init__(self, summonObj: DrawObject | Shape, cost, **kwargs):
         self.cost = cost
-        self.backgound = Oval(Vec(0, 0), 60, 60, color="purple")
+        self.backgound = Oval(Vec(0, 0), 60, 60, color="lightgreen")
         self.summonObj = summonObj
         self.costLabel = Label(str(cost) + "$", color = "white", anchor = Anchor(1, Vec(30, 30)))
         super().__init__([self.backgound, self.summonObj, self.costLabel], **kwargs)
@@ -31,7 +32,7 @@ class SummonMenu(DrawObject):
             x[0], x[1], anchor = Anchor(1, Vec(100 * (i+1), 50)))
             for i, x  in enumerate(options)]
         super().__init__([self.background] + self.buttons, anchor, name, hidden, parent)
-        self.setZLayer(6)
+        self.setZLayer(8)
 
 class PlayerMoneyText(Label):
     def __init__(self, player: Player, **kwargs):
@@ -41,6 +42,13 @@ class PlayerMoneyText(Label):
     def _draw(self, anchor: Anchor):
         self.text = str(self.player.money) + "$"
         super()._draw(anchor)
+
+class TurnText(Label):
+    def __init__(self, **kwargs):
+        super().__init__("1/50", **kwargs)
+
+    def setTurn(self, turn: int):
+        self.text = f"{turn}/50"
 
 
 class EndTurnButton(Button):
@@ -72,6 +80,10 @@ class LeftBar(DrawObject):
             borderColor="black",
         )
 
+        self.roadCountLabel = Label("Road", 20, anchor=Anchor(1, Vec(33, -210)))
+        self.roadCountText = Label("0", 20, anchor=Anchor(1, Vec(33, -235)))
+        self.turnLabel = Label("Turn", 20, anchor=Anchor(1, Vec(33, -30)))
+        self.turnText = TurnText(size=20, anchor=Anchor(1, Vec(33, -55)))
         self.playerMoneyLabel = Label("Money", 20, anchor=Anchor(1, Vec(33, -125)))
         self.playerMoneyText = PlayerMoneyText(
             player, anchor=Anchor(1, Vec(33, -150)), size=20
@@ -79,10 +91,13 @@ class LeftBar(DrawObject):
         self.endTurnButton = EndTurnButton(anchor=Anchor(1, Vec(37, -460)))
         self.techTreeButton = TechTreeButton(anchor=Anchor(1, Vec(37, -340)))
         super().__init__(
-            [self.background, self.playerMoneyLabel, self.playerMoneyText, self.endTurnButton, self.techTreeButton], **kwargs
+            [self.background, self.playerMoneyLabel, self.playerMoneyText, self.endTurnButton, self.techTreeButton, self.turnLabel, self.turnText, self.roadCountLabel, self.roadCountText], **kwargs
         )
         self.setZLayer(10)
-
+    
+    def setTurn(self, turn: int):
+        self.turnText.setTurn(turn)
+    
     def changePlayer(self, player: Player):
         self.playerMoneyText.player = player
 
@@ -130,3 +145,36 @@ def showMenu(menu: SummonMenu):
     menu.anchor.center -= Vec(0, 100)
     LinearAnimation(menu, getTime(), getTime() + 0.3, Vec(0, 100))
 
+class TitleButton(Button):
+    def __init__(self, id: str, **kwargs):
+        self.id = id
+        self.hitbox = Polygon([Vec(-110, -40), Vec(110, -40), Vec(110, 40), Vec(-110, 40)],Anchor(opacity=0))
+        super().__init__([self.hitbox], **kwargs)
+
+    def callSignalPress(self, x, y):
+        self.callSignalAny("Title", id = self.id)
+
+class MainTitle(DrawObject):
+    def __init__(self, **kwargs):
+        self.startButton = TitleButton("start", anchor=Anchor(1, Vec(0, -60)))
+        self.guideButton = TitleButton("guide", anchor=Anchor(1, Vec(0, -180)))
+        self.mainTitile = Image("assests/title_screen.png", align="center")
+        super().__init__([self.startButton, self.guideButton, self.mainTitile], **kwargs)
+
+class TitleScreen(DrawObject):
+    def __init__(self, **kwargs):
+        self.leftchar = Image("assests/sword_0_0.png", anchor=Anchor(2, Vec(0, app.height/2)), align="center")
+        self.rightchar = Image("assests/engineer_1_2.png", anchor=Anchor(2, Vec(app.width, app.height/2)), align="center")
+        self.mainTitile = MainTitle(anchor=Anchor(1, Vec(app.width/2, app.height + 300)))
+        LinearAnimation(self.leftchar, getTime(), getTime() + 1, Vec(200, 0))
+        LinearAnimation(self.rightchar, getTime(), getTime() + 1, Vec(-200, 0))
+        LinearAnimation(self.mainTitile, getTime(), getTime() + 1, Vec(0, -600))
+        super().__init__([self.leftchar, self.rightchar, self.mainTitile], **kwargs)
+
+class WinTitle(DrawObject):
+    def __init__(self, playerName: str, color: str, **kwargs):
+        self.label = Label(f"{playerName} Won!", size = 40, color = color, anchor=Anchor(1, Vec(0, 120)))
+        self.backButton = TitleButton("back", anchor=Anchor(1, Vec(0, -60)))
+        self.winTitle = Image("assests/win_screen.png", align="center")
+        super().__init__([self.backButton, self.winTitle, self.label], **kwargs)
+        self.setZLayer(20)

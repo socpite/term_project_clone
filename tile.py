@@ -1,6 +1,6 @@
 from classes import Anchor, Polygon, Button, DrawObject, Vec, getTime, Oval, RGB, Image, Shape
 from animation import LinearAnimation
-from unit import Unit, SwordUnit, ManUnit, FaisalUnit, Archer
+from unit import Unit, SwordUnit, ManUnit, FaisalUnit, Archer, CamelRider, Engineer, RoadMachine, Catapult
 from typing import Literal
 from building import Building, Tower, Mine, Farm, Lumberhut
 from hud import SummonMenu
@@ -11,12 +11,16 @@ TECH_TO_UNIT = {
     "Swords": SwordUnit,
     "Faisal": FaisalUnit,
     "Archery": Archer,
+    "Camel Riding": CamelRider,
+    "Engineer": Engineer,
+    "Road Machine": RoadMachine,
+    "Siege": Catapult,
 }
 
 class Road(Image):
     def __init__(self, team = -1, **kwargs):
         self.team = team
-        super().__init__(self.getUrl(), zLayer=3, **kwargs)
+        super().__init__(self.getUrl(), zLayer=2, **kwargs)
 
     def getUrl(self):
         if self.team == -1:
@@ -66,7 +70,7 @@ class OvalIndicator(Oval):
         self,
         vec: Vec,
         anchor: Anchor,
-        color: RGB | str = "blue",
+        color: RGB | str = "purple",
         thickness: float = 3,
         hidden: bool = False,
         zLayer=7,
@@ -82,7 +86,7 @@ class OvalIndicator(Oval):
             hidden,
             zLayer=zLayer,
         )
-        self.anchor.opacity = 0.5
+        self.anchor.opacity = 0.7
 
 
 type AllTerrain = Literal["mountain", "grass"]
@@ -99,6 +103,8 @@ class Terrain(Image):
 
     def changeId(self, id: AllTerrain):
         self.id = id
+        if self.id == "mountain":
+            self.zLayer = 3
         self.url = "assests/" + id + ".png"
 
 
@@ -180,23 +186,36 @@ class Tile(DrawObject):
         assert isinstance(self.parent, DrawObject)
         self.parent.callSignalAny("onClick", tile=self, x=x, y=y)
 
+    def canBuildRoad(self):
+        if self.terrain.id == "mountain":
+            return False
+        if not self.building.hidden and self.building.buildingType == "farm":
+            return False
+        if not self.road.hidden:
+            return False
+        return True
+
     def getUnitOptions(self, availableTechs: list[str]):
         assert isinstance(self.unit, Unit)
         objects = []
         if self.building.hidden:
             if self.terrain.id == "mountain" and "Mining" in availableTechs:
                 objects.append(Mine())
-            if self.terrain.id == "grass" and "Farming" in availableTechs:
+            if self.terrain.id == "grass" and "Farming" in availableTechs and self.road.hidden:
                 objects.append(Farm())
             if self.terrain.id == "grass" and "Lumber" in availableTechs:
                 objects.append(Lumberhut())
             if self.terrain.id == "grass" and "Tower" in availableTechs:
                 objects.append(Tower())
         objects = [(x, x.stats.cost) for x in objects]
-        if self.road.hidden and (self.building.hidden or self.building.buildingType != "farm") and "Roads" in availableTechs and self.terrain.id != "mountain":
+        if "Roads" in availableTechs and (self.canBuildRoad() or self.unit.unitType == "road_machine"):
             objects.append((Road(), ROAD_COST))
         for obj in objects:
             obj[0].anchor = Anchor(0.7, Vec(-70, 0))
+        print(self.unit.unitType)
+        if self.unit.unitType == "engineer":
+            for i, obj in enumerate(objects):
+                objects[i] = (obj[0], obj[1] - 1)
         return objects
                 
 

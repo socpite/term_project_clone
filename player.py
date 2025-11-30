@@ -4,10 +4,11 @@ class TechNode(Button):
     def __init__(self, name: str, cost: int, radius: float = 50, unlocked: bool = False, **kwargs):
         self.techLabel = Label(name)
         self.cost = cost
+        self.costLabel = Label(str(cost) + "$", size=20, color="yellow", anchor=Anchor(1, Vec(radius, radius)))
         self.radius = radius
         self.unlocked = unlocked
         self.background = Oval(Vec(0, 0), radius*2, radius*2, color = "lightgreen" if unlocked else "aqua")
-        super().__init__([self.background, self.techLabel], name = name, **kwargs)
+        super().__init__([self.background, self.techLabel, self.costLabel], name = name, **kwargs)
 
     def __repr__(self):
         return self.name
@@ -34,12 +35,12 @@ ALL_TECHS = {
         "dependencies": [],
         "cost": 5
     },
-    "Road Engineer": {
+    "Engineer": {
         "dependencies": ["Roads"],
         "cost": 10
     },
     "Road Machine": {
-        "dependencies": ["Road Engineer", "Mining"],
+        "dependencies": ["Engineer", "Mining"],
         "cost": 15
     },
     "Swords": {
@@ -78,7 +79,10 @@ ALL_TECHS = {
         "dependencies": ["Combat II"],
         "cost": 30
     },
-
+    "Siege": {
+        "dependencies": ["Archery", "Mining"],
+        "cost": 20
+    }
 }
 
 def getEdge(a: TechNode, b: TechNode):
@@ -99,7 +103,6 @@ class TechTree(DrawObject):
             for x in ALL_TECHS:
                 dist[x] = max([0] + [dist[y] + 1 for y in ALL_TECHS[x]["dependencies"]])
         self.background = Polygon([Vec(-3000, -3000), Vec(-3000, 3000), Vec(3000, 3000), Vec(3000, -3000)], Anchor())
-        print(dist)
 
         self.listByDist: list[list[TechNode]] = [[] for _ in range(max(dist.values()) + 1)]
 
@@ -127,7 +130,6 @@ class TechTree(DrawObject):
 
         super().__init__([self.background] + self.edges + self.flatlist, 
                          **kwargs)
-        print([x.anchor for x in self.objects])
 
     def tryBuy(self, techName: str, techCost: str) -> bool:
         for node in self.flatlist:

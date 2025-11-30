@@ -182,7 +182,7 @@ class Polygon(Shape):
         drawPolygon(
             *ls,
             fill=self.color,
-            opacity= math.ceil(anchor.opacity * 100),
+            opacity= max(0 ,anchor.opacity * 100),
             border=self.borderColor,
             borderWidth=self.borderWidth * anchor.scale,
         )
@@ -237,7 +237,7 @@ class Oval(Shape):
             width,
             height,
             fill=self.color,
-            opacity= math.ceil(anchor.opacity * 100),
+            opacity= max(0,(anchor.opacity * 100)),
             border=self.borderColor,
             borderWidth=self.borderWidth * newAnchor.scale,
             rotateAngle=math.degrees(newAnchor.rotation),
@@ -265,6 +265,7 @@ class Image(Shape):
         anchor: Anchor | None = None,
         zLayer=0,
         name="Image",
+        align="weird",
         **kwargs,
     ):
         super().__init__(anchor, zLayer=zLayer, name=name, **kwargs)
@@ -275,7 +276,10 @@ class Image(Shape):
         if height == None:
             height = imgHeight
         if position == None:
-            position = Vec(width / 2, height / 2)
+            if align == "center":
+                position = Vec(-width/2, height/2)
+            else:
+                position = Vec(width / 2, height / 2)
         self.width = width
         self.height = height
         self.position = position
@@ -379,8 +383,6 @@ class DrawObject:
             if isinstance(obj, Shape):
                 obj.zLayer = val
             else:
-                print(val)
-                print(type(obj))
                 obj.setZLayer(val)
 
     def checkInside(self, x: float, y: float, anchor: Anchor) -> bool:
