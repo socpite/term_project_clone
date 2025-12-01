@@ -2,6 +2,10 @@
 # Term Project: Mini battles
 ## Author: mcpham
 
+## How to run
+
+Just run python main.py, with cmu-graphics installed
+
 ## Project Proposal
 
 The proposal should include the following components:
