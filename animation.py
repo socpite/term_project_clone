@@ -6,6 +6,7 @@ from classes import getTime, EPS
 
 class Animation(ABC):
     allAnimations: list["Animation"] = []
+
     @staticmethod
     def globalProcessAll():
         Animation.allAnimations = [
@@ -66,9 +67,11 @@ class LinearAnimation(Animation):
     def process(self, delta):
         self.obj.anchor.center += self.direction * delta
 
+
 class FadeAnimation(Animation):
     def process(self, delta):
         self.obj.anchor.opacity -= delta
+
 
 class destroyAnimation(Animation):
     def process(self, delta):

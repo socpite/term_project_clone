@@ -13,6 +13,7 @@ from classes import (
     getTime,
 )
 
+
 @dataclass
 class BuildingStats:
     health: int = 7
@@ -24,6 +25,7 @@ class BuildingStats:
         self.health += 1
         self.level += 1
         self.income += 1
+
 
 class BuildingHealthBarBlock(Polygon):
     def __init__(
@@ -83,6 +85,7 @@ class BuildingHealthBar(DrawObject):
                 damage -= 1
         return self.blocks[-1].team == team
 
+
 class Building(DrawObject, ABC):
     BUILDING_ZLAYER = 4
 
@@ -132,12 +135,14 @@ class Building(DrawObject, ABC):
         if self.healthBar.takeDamage(damage, team):
             self.changeTeam(team)
 
+
 class Tower(Building):
     def __init__(self, **kwargs):
         super().__init__("building", **kwargs)
 
     def getDefaultStat(self):
         return BuildingStats(20, 1, 5, 30)
+
 
 class Mine(Building):
     def __init__(self, **kwargs):
@@ -146,12 +151,14 @@ class Mine(Building):
     def getDefaultStat(self):
         return BuildingStats(10, 1, 5, 15)
 
+
 class Farm(Building):
     def __init__(self, **kwargs):
         super().__init__("farm", **kwargs)
 
     def getDefaultStat(self):
         return BuildingStats(5, 1, 1, 5)
+
 
 class Lumberhut(Building):
     def __init__(self, **kwargs):

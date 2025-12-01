@@ -1,4 +1,4 @@
-from cmu_graphics import app, runApp, shape_logic, getImageSize
+from cmu_graphics import app, runApp, shape_logic, getImageSize, Sound
 from root import Root
 from animation import Animation
 from classes import Anchor
@@ -9,10 +9,14 @@ logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)
 
 app.sprites = {
-         i: [shape_logic.loadImageFromStringReference(os.path.join("assests", i)),
-             (getImageSize(os.path.join("assests", i)))]
-         for i in os.listdir("assests") if i.endswith(".png")
-     }
+    i: [
+        shape_logic.loadImageFromStringReference(os.path.join("assests", i)),
+        (getImageSize(os.path.join("assests", i))),
+    ]
+    for i in os.listdir("assests")
+    if i.endswith(".png")
+}
+
 
 def onAppStart(app):
     print("Hi")

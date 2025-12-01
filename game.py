@@ -1,4 +1,5 @@
 from board import TileBoard, Unit
+from cmu_graphics import Sound
 from classes import DrawObject, Vec, Anchor, TEAM_COLORS, Image
 from animation import Animation, LinearAnimation
 from player import Player, TechTree
@@ -6,6 +7,7 @@ from hud import LeftBar, ReadyScreen
 from typing import Any
 from building import Building
 from tile import Road
+from unit import FaisalUnit
 
 
 class Dragger:
@@ -25,18 +27,22 @@ class Game(DrawObject):
     def __init__(
         self,
         tileVec: Vec = Vec(20, 10),
-        width: int = 16,
-        height: int = 16,
+        width: int = 12,
+        height: int = 12,
     ):
+        self.loop: Sound = Sound("assests/loop.mp3")
+        self.loop.play(loop=True)
         self.width = width
         self.height = height
         self.players: list[Player] = [
-            Player(10, width, height, "Blue"),
+            Player(15, width, height, "Blue"),
             Player(10, width, height, "Red"),
         ]
         self.turn = 0
         self.HUD = LeftBar(self.players[self.turn], anchor=Anchor(1, Vec(0, 700)))
-        self.board = TileBoard(tileVec, width, height, self.players[self.turn], self.turn, Anchor(2))
+        self.board = TileBoard(
+            tileVec, width, height, self.players[self.turn], self.turn, Anchor(2)
+        )
         self.dragger = Dragger()
         self.selectedScreen: DrawObject = self.board
         self.readyScreen: ReadyScreen = ReadyScreen()
@@ -56,9 +62,9 @@ class Game(DrawObject):
             if self.turnCount == 51:
                 roadCount = self.board.getRoadCount(0), self.board.getRoadCount(1)
                 if roadCount[0] > roadCount[1]:
-                    self.callSignalAny("playerWin", id = 0)
+                    self.callSignalAny("playerWin", id=0)
                 elif roadCount[0] < roadCount[1]:
-                    self.callSignalAny("playerWin", id = 1)
+                    self.callSignalAny("playerWin", id=1)
                 else:
                     assert False, "How did you guys draw the game"
                 return
@@ -92,10 +98,16 @@ class Game(DrawObject):
             self.selectedScreen.anchor.scale += 0.02
         if "z" in keys:
             self.selectedScreen.anchor.scale -= 0.02
+            self.selectedScreen.anchor.scale = max(
+                self.selectedScreen.anchor.scale, 0.5
+            )
         if "t" in keys:
             self.players[self.turn].money += 10
+        if "y" in keys:
+            self.turnCount += 1
+            self.HUD.setTurn(self.turnCount)
 
-    def tryBuy(self, techName: str | None = None , techCost: int | None = None) -> bool:
+    def tryBuy(self, techName: str | None = None, techCost: int | None = None) -> bool:
         assert techName != None and techCost != None
         currentPlayer = self.players[self.turn]
         if currentPlayer.money >= techCost:
@@ -117,6 +129,9 @@ class Game(DrawObject):
                 currentPlayer.money -= cost
                 if isinstance(obj, Unit):
                     unit: Unit = obj
+                    if isinstance(unit, FaisalUnit):
+                        sound = Sound("assests/six_seven.mp3")
+                        sound.play()
                     unit.team = self.turn
                     if "Combat I" in currentPlayer.techUnlocked:
                         unit.stats.health += 1
@@ -143,7 +158,11 @@ class Game(DrawObject):
             case "playerWin":
                 assert isinstance(self.parent, DrawObject)
                 winnerId = kwargs.get("id", 0)
-                self.parent.callSignalAny("playerWin", playerName = self.players[winnerId].name, color = TEAM_COLORS[winnerId])
+                self.parent.callSignalAny(
+                    "playerWin",
+                    playerName=self.players[winnerId].name,
+                    color=TEAM_COLORS[winnerId],
+                )
                 self.HUD.endTurnButton.hidden = True
             case _:
                 assert False, f"Signal not found: {signalName}"

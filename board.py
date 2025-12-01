@@ -1,5 +1,15 @@
-from classes import Polygon, Vec, Button, DrawObject, Anchor, Oval, getTime, Shape, Image
-from typing import Literal 
+from classes import (
+    Polygon,
+    Vec,
+    Button,
+    DrawObject,
+    Anchor,
+    Oval,
+    getTime,
+    Shape,
+    Image,
+)
+from typing import Literal
 from animation import LinearAnimation
 from cmu_graphics.shape_logic import RGB
 from dataclasses import dataclass
@@ -10,32 +20,47 @@ from player import Player
 from hud import SummonMenu, showMenu
 import random
 
+
 class TileBoard(DrawObject):
     def __init__(
-        self, 
-        vec: Vec, 
-        width: int, 
-        height: int, 
-        startPlayer: Player, 
-        startTurn = 0, 
+        self,
+        vec: Vec,
+        width: int,
+        height: int,
+        startPlayer: Player,
+        startTurn=0,
         anchor: Anchor | None = None,
     ):
         vec2 = Vec(vec.x, -vec.y)
         self.width = width
         self.height = height
-        self.board: list[list[Tile]] = [[Tile(vec, i, j, anchor = Anchor(center=(vec*(width - i - 1) + vec2*j)))
-                                         for j in range(width)] 
-                                        for i in range(height)]
+        self.board: list[list[Tile]] = [
+            [
+                Tile(
+                    vec, i, j, anchor=Anchor(center=(vec * (width - i - 1) + vec2 * j))
+                )
+                for j in range(width)
+            ]
+            for i in range(height)
+        ]
         self.board[1][1].building.hidden = False
-        self.board[height-2][width-2].building.hidden = False
-        self.board[height-2][width-2].building.changeTeam(1)
+        self.board[height - 2][width - 2].building.hidden = False
+        self.board[height - 2][width - 2].building.changeTeam(1)
         self.generateMap()
         self.turn = startTurn
         self.player = startPlayer
-        self.rock = Image("assests/rock.png", width = vec.x * (width + height), height = vec.y * (width + height) * 1.3, position=Vec(0,0), anchor = Anchor(1))
-        super().__init__([self.rock] + [self.board[i][j] 
-                          for i in range(height) 
-                          for j in range(width)], anchor)
+        self.rock = Image(
+            "assests/rock.png",
+            width=vec.x * (width + height),
+            height=vec.y * (width + height) * 1.3,
+            position=Vec(0, 0),
+            anchor=Anchor(1),
+        )
+        super().__init__(
+            [self.rock]
+            + [self.board[i][j] for i in range(height) for j in range(width)],
+            anchor,
+        )
         self.selected = None
 
     def generateMap(self):
@@ -77,16 +102,20 @@ class TileBoard(DrawObject):
         assert isinstance(self.parent, DrawObject)
         self.parent.popType(SummonMenu)
         self.relabelRoads()
-    
+
     def canSelect(self, tile: Tile):
         if tile.unit != None:
             return tile.unit.team == self.turn and tile.unit.turnLeft > 0
-        return not tile.building.hidden and tile.building.team == self.turn and tile.building.buildingType == "building"
+        return (
+            not tile.building.hidden
+            and tile.building.team == self.turn
+            and tile.building.buildingType == "building"
+        )
 
     def deselectTile(self):
         self.selected = None
         self.hideAllIndicators()
-        assert(isinstance(self.parent, DrawObject)), "TileBoard's Parent is None"
+        assert isinstance(self.parent, DrawObject), "TileBoard's Parent is None"
         self.parent.popType(SummonMenu)
 
     def selectTile(self, tile: Tile):
@@ -96,7 +125,7 @@ class TileBoard(DrawObject):
         if tile.unit != None:
             assert tile.unit.team == self.turn, "Selected unit is not the same team"
             self.showIndicatorAllValid()
-        assert(isinstance(self.parent, DrawObject)), "TileBoard's Parent is None"
+        assert isinstance(self.parent, DrawObject), "TileBoard's Parent is None"
         menu = tile.getMenu(self.player.techUnlocked)
         showMenu(menu)
         self.parent.addObj(menu)
@@ -108,17 +137,21 @@ class TileBoard(DrawObject):
                 res = self.checkValidMove(tile)
                 if isinstance(res, str):
                     tile.showIndicator(res)
-                
+
     def hideAllIndicators(self):
         for row in self.board:
             for tile in row:
                 tile.hideIndicator()
 
     def checkValidMove(self, tile: Tile) -> None | str:
-        assert isinstance(self.selected, Tile), "No tile selected when checking valid move"
-        assert(isinstance(self.selected.unit, Unit)), "No unit on selected tile when checking valid move"
+        assert isinstance(self.selected, Tile), (
+            "No tile selected when checking valid move"
+        )
+        assert isinstance(self.selected.unit, Unit), (
+            "No unit on selected tile when checking valid move"
+        )
         unit = self.selected.unit
-        dist = max(abs(tile.i - self.selected.i) , abs(tile.j - self.selected.j))
+        dist = max(abs(tile.i - self.selected.i), abs(tile.j - self.selected.j))
         if isinstance(tile.unit, Unit):
             if tile.unit.team == unit.team:
                 return None
@@ -129,7 +162,9 @@ class TileBoard(DrawObject):
             if not unit.stats.isMelee:
                 return None
             return "purple" if dist <= unit.stats.attackRange else None
-        if tile.terrain.id == "mountain" and not ("Climbing" in self.player.techUnlocked):
+        if tile.terrain.id == "mountain" and not (
+            "Climbing" in self.player.techUnlocked
+        ):
             return None
         return "blue"
 
@@ -139,7 +174,9 @@ class TileBoard(DrawObject):
     def unitAttack(self, tile: Tile):
         assert isinstance(self.selected, Tile), "No tile selected"
         assert isinstance(self.selected.unit, Unit), "No unit found on selected tile"
-        assert self.selected.unit.team == self.turn, "Selected unit is not the same team"
+        assert self.selected.unit.team == self.turn, (
+            "Selected unit is not the same team"
+        )
         alliedUnit = self.selected.unit
 
         if isinstance(tile.unit, Unit):
@@ -150,7 +187,7 @@ class TileBoard(DrawObject):
             enemyUnit.takeDamage(alliedUnit.stats.attack)
             if enemyUnit.isDead():
                 tile.removeUnit()
-                if alliedUnit.stats.isMelee:
+                if alliedUnit.stats.isMelee and tile.building.hidden:
                     self.selected.transferUnit(tile)
                 else:
                     alliedUnit.attackAnimation(self.getVector(self.selected, tile))
@@ -163,23 +200,26 @@ class TileBoard(DrawObject):
             print("Attacking nothing")
         self.relabelRoads()
         self.checkWin()
-        
+
     def unitMove(self, tile: Tile):
         assert isinstance(self.selected, Tile), "No tile selected"
         assert isinstance(self.selected.unit, Unit), "No unit found on selected tile"
-        assert self.selected.unit.team == self.turn, "Selected unit is not the same team"
+        assert self.selected.unit.team == self.turn, (
+            "Selected unit is not the same team"
+        )
         unit = self.selected.unit
         if self.checkValidMove(tile):
-            if isinstance(tile.unit, Unit) or (not tile.building.hidden 
-                                               and tile.building.team != self.turn):
+            if isinstance(tile.unit, Unit) or (
+                not tile.building.hidden and tile.building.team != self.turn
+            ):
                 self.unitAttack(tile)
             else:
                 self.selected.transferUnit(tile)
             unit.takeTurn()
         self.deselectTile()
-        
+
     def onClick(self, tile: Tile, x, y):
-        assert(isinstance(self.parent, DrawObject)), "TileBoard's Parent is None"
+        assert isinstance(self.parent, DrawObject), "TileBoard's Parent is None"
         openedMenu = self.parent.getType(SummonMenu)
         if isinstance(openedMenu, SummonMenu):
             if openedMenu.checkInside(x, y, Anchor()):
@@ -231,7 +271,11 @@ class TileBoard(DrawObject):
         for i in range(self.height):
             for j in range(self.width):
                 tile = self.board[i][j]
-                if not tile.building.hidden and tile.building.team == team and not tile.road.hidden:
+                if (
+                    not tile.building.hidden
+                    and tile.building.team == team
+                    and not tile.road.hidden
+                ):
                     distToClosest[i][j] = 0
                     queue.append((i, j))
         dirs = [(0, 1), (1, 0), (-1, 0), (0, -1)]
@@ -272,15 +316,18 @@ class TileBoard(DrawObject):
                 if tile.road.team == team:
                     res += 1
         return res
-                
+
     def checkWin(self):
         for i in range(self.height):
             for j in range(self.width):
-                if self.board[i][j].building.hidden == False and self.board[i][j].building.team != self.turn:
+                if (
+                    self.board[i][j].building.hidden == False
+                    and self.board[i][j].building.team != self.turn
+                ):
                     return
 
         assert isinstance(self.parent, DrawObject)
-        self.parent.callSignalAny("playerWin", id = self.turn)
+        self.parent.callSignalAny("playerWin", id=self.turn)
 
     def callSignalAny(self, signalName: str, **kwargs):
         match signalName:
@@ -289,5 +336,3 @@ class TileBoard(DrawObject):
                 self.onClick(kwargs["tile"], kwargs["x"], kwargs["y"])
             case _:
                 super().callSignalAny(signalName, **kwargs)
-
-

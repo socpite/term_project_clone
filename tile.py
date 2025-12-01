@@ -1,6 +1,27 @@
-from classes import Anchor, Polygon, Button, DrawObject, Vec, getTime, Oval, RGB, Image, Shape
+from classes import (
+    Anchor,
+    Polygon,
+    Button,
+    DrawObject,
+    Vec,
+    getTime,
+    Oval,
+    RGB,
+    Image,
+    Shape,
+)
 from animation import LinearAnimation
-from unit import Unit, SwordUnit, ManUnit, FaisalUnit, Archer, CamelRider, Engineer, RoadMachine, Catapult
+from unit import (
+    Unit,
+    SwordUnit,
+    ManUnit,
+    FaisalUnit,
+    Archer,
+    CamelRider,
+    Engineer,
+    RoadMachine,
+    Catapult,
+)
 from typing import Literal
 from building import Building, Tower, Mine, Farm, Lumberhut
 from hud import SummonMenu
@@ -17,8 +38,9 @@ TECH_TO_UNIT = {
     "Siege": Catapult,
 }
 
+
 class Road(Image):
-    def __init__(self, team = -1, **kwargs):
+    def __init__(self, team=-1, **kwargs):
         self.team = team
         super().__init__(self.getUrl(), zLayer=2, **kwargs)
 
@@ -93,9 +115,7 @@ type AllTerrain = Literal["mountain", "grass"]
 
 
 class Terrain(Image):
-    def __init__(
-        self, anchor: Anchor, id: AllTerrain = "grass", zLayer=1
-    ):
+    def __init__(self, anchor: Anchor, id: AllTerrain = "grass", zLayer=1):
         self.id = id
         super().__init__(
             "assests/" + id + ".png", zLayer=zLayer, anchor=anchor, name=id
@@ -127,7 +147,7 @@ class Tile(DrawObject):
             self.vec, anchor=Anchor(0.3, center=Vec(self.vec.x, 0)), hidden=True
         )
         self.terrain = Terrain(self.getNormalizeAnchor(), terrainType)
-        self.road = Road(hidden = True, anchor = self.getNormalizeAnchor())
+        self.road = Road(hidden=True, anchor=self.getNormalizeAnchor())
         self.building = Tower(anchor=self.getNormalizeAnchor())
         self.building.hidden = True
         super().__init__(
@@ -201,14 +221,20 @@ class Tile(DrawObject):
         if self.building.hidden:
             if self.terrain.id == "mountain" and "Mining" in availableTechs:
                 objects.append(Mine())
-            if self.terrain.id == "grass" and "Farming" in availableTechs and self.road.hidden:
+            if (
+                self.terrain.id == "grass"
+                and "Farming" in availableTechs
+                and self.road.hidden
+            ):
                 objects.append(Farm())
             if self.terrain.id == "grass" and "Lumber" in availableTechs:
                 objects.append(Lumberhut())
             if self.terrain.id == "grass" and "Tower" in availableTechs:
                 objects.append(Tower())
         objects = [(x, x.stats.cost) for x in objects]
-        if "Roads" in availableTechs and (self.canBuildRoad() or self.unit.unitType == "road_machine"):
+        if "Roads" in availableTechs and (
+            self.canBuildRoad() or self.unit.unitType == "road_machine"
+        ):
             objects.append((Road(), ROAD_COST))
         for obj in objects:
             obj[0].anchor = Anchor(0.7, Vec(-70, 0))
@@ -217,7 +243,6 @@ class Tile(DrawObject):
             for i, obj in enumerate(objects):
                 objects[i] = (obj[0], obj[1] - 1)
         return objects
-                
 
     def getBuildingOptions(self, availableTechs: list[str]):
         unitList: list[Unit] = [ManUnit()]
@@ -235,4 +260,3 @@ class Tile(DrawObject):
         else:
             allOptions += self.getBuildingOptions(availableTechs)
         return SummonMenu(allOptions)
-

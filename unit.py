@@ -1,9 +1,11 @@
 import dataclasses
+from cmu_graphics import Sound
 from dataclasses import dataclass
 import math
 from classes import Image, Anchor, getTime, Vec, DrawObject, Label
 from animation import LinearAnimation, destroyAnimation
 from abc import ABC, abstractmethod
+
 
 @dataclass
 class UnitStats:
@@ -28,6 +30,7 @@ class UnitStats:
             case _:
                 assert False, "Unknown unit"
 
+
 class Unit(DrawObject, ABC):
     DEFAULT_Z_LAYER = 3
 
@@ -39,9 +42,7 @@ class Unit(DrawObject, ABC):
         team: int = 0,
         direction: int = 0,
     ):
-        self.sprite = Image(
-            f"assests/{unitType}_{team}_{direction}.png", zLayer=zLayer
-        )
+        self.sprite = Image(f"assests/{unitType}_{team}_{direction}.png", zLayer=zLayer)
         self.unitType = unitType
         self.team = team
         self.direction = direction
@@ -52,7 +53,7 @@ class Unit(DrawObject, ABC):
             size=30,
             anchor=Anchor(1, Vec(135, -25)),
         )
-        super().__init__([self.sprite, self.healthText], name = unitType, anchor = anchor)
+        super().__init__([self.sprite, self.healthText], name=unitType, anchor=anchor)
         self.setZLayer(zLayer)
         self.healthText.zLayer = 10
         self.turnLeft = 0
@@ -112,6 +113,8 @@ class Unit(DrawObject, ABC):
 
 
 def meleeAttack(unit: Unit, direction: Vec, duration=0.1):
+    sound = Sound("assests/hit.mp3")
+    sound.play()
     LinearAnimation(unit, getTime(), getTime() + duration, direction)
     LinearAnimation(
         unit, getTime() + duration, getTime() + duration * 2, direction * -1
@@ -128,6 +131,7 @@ class SwordUnit(Unit):
     def attackAnimation(self, direction: Vec, duration=0.1):
         meleeAttack(self, direction, duration)
 
+
 class ManUnit(Unit):
     def __init__(self, **kwargs):
         super().__init__("man", **kwargs)
@@ -137,6 +141,7 @@ class ManUnit(Unit):
 
     def attackAnimation(self, direction: Vec, duration=0.1):
         meleeAttack(self, direction, duration)
+
 
 class FaisalUnit(Unit):
     def __init__(self, **kwargs):
@@ -148,6 +153,7 @@ class FaisalUnit(Unit):
     def attackAnimation(self, direction: Vec, duration=0.1):
         meleeAttack(self, direction, duration)
 
+
 class Archer(Unit):
     def __init__(self, **kwargs):
         super().__init__("archer", **kwargs)
@@ -157,10 +163,18 @@ class Archer(Unit):
 
     def attackAnimation(self, direction: Vec, duration=0.1):
         self.changeDirection(direction)
-        arrow = Image("assests/arrow.png", position=Vec(0, 0), zLayer=10, anchor=Anchor(1, Vec(50, 50), rotation=(direction * (1)).getAngle()))
-        LinearAnimation(arrow, getTime(), getTime() + duration, direction / self.anchor.scale)
+        arrow = Image(
+            "assests/arrow.png",
+            position=Vec(0, 0),
+            zLayer=10,
+            anchor=Anchor(1, Vec(50, 50), rotation=(direction * (1)).getAngle()),
+        )
+        LinearAnimation(
+            arrow, getTime(), getTime() + duration, direction / self.anchor.scale
+        )
         destroyAnimation(arrow, getTime(), getTime() + duration)
         self.addObj(arrow)
+
 
 class CamelRider(Unit):
     def __init__(self, **kwargs):
@@ -172,6 +186,7 @@ class CamelRider(Unit):
     def attackAnimation(self, direction: Vec, duration=0.1):
         meleeAttack(self, direction, duration)
 
+
 class Engineer(Unit):
     def __init__(self, **kwargs):
         super().__init__("engineer", **kwargs)
@@ -181,6 +196,7 @@ class Engineer(Unit):
 
     def attackAnimation(self, direction: Vec, duration=0.1):
         meleeAttack(self, direction, duration)
+
 
 class RoadMachine(Unit):
     def __init__(self, **kwargs):
@@ -192,6 +208,7 @@ class RoadMachine(Unit):
     def attackAnimation(self, direction: Vec, duration=0.1):
         meleeAttack(self, direction, duration)
 
+
 class Catapult(Unit):
     def __init__(self, **kwargs):
         super().__init__("catapult", **kwargs)
@@ -201,8 +218,14 @@ class Catapult(Unit):
 
     def attackAnimation(self, direction: Vec, duration=0.3):
         self.changeDirection(direction)
-        arrow = Image("assests/catapult_rock.png", position=Vec(0, 0), zLayer=10, anchor=Anchor(1, Vec(50, 50), rotation=(direction * (1)).getAngle()))
-        LinearAnimation(arrow, getTime(), getTime() + duration, direction / self.anchor.scale)
+        arrow = Image(
+            "assests/catapult_rock.png",
+            position=Vec(0, 0),
+            zLayer=10,
+            anchor=Anchor(1, Vec(50, 50), rotation=(direction * (1)).getAngle()),
+        )
+        LinearAnimation(
+            arrow, getTime(), getTime() + duration, direction / self.anchor.scale
+        )
         destroyAnimation(arrow, getTime(), getTime() + duration)
         self.addObj(arrow)
-

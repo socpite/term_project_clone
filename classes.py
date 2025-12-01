@@ -16,6 +16,7 @@ START_TIME = time.perf_counter()
 
 TEAM_COLORS = ["aqua", "red"]
 
+
 def getTime():
     return time.perf_counter() - START_TIME
 
@@ -182,7 +183,7 @@ class Polygon(Shape):
         drawPolygon(
             *ls,
             fill=self.color,
-            opacity= max(0 ,anchor.opacity * 100),
+            opacity=max(0, anchor.opacity * 100),
             border=self.borderColor,
             borderWidth=self.borderWidth * anchor.scale,
         )
@@ -237,7 +238,7 @@ class Oval(Shape):
             width,
             height,
             fill=self.color,
-            opacity= max(0,(anchor.opacity * 100)),
+            opacity=max(0, (anchor.opacity * 100)),
             border=self.borderColor,
             borderWidth=self.borderWidth * newAnchor.scale,
             rotateAngle=math.degrees(newAnchor.rotation),
@@ -251,7 +252,9 @@ class Oval(Shape):
         height = anchor.scale * self.height
 
         # TODO: Implement for rotated ovals too
-        return (x - position.x) ** 2 / ((width/2)**2) + (y - position.y) ** 2 / ((height/2)**2) - 1 < EPS
+        return (x - position.x) ** 2 / ((width / 2) ** 2) + (y - position.y) ** 2 / (
+            (height / 2) ** 2
+        ) - 1 < EPS
 
 
 class Image(Shape):
@@ -277,7 +280,7 @@ class Image(Shape):
             height = imgHeight
         if position == None:
             if align == "center":
-                position = Vec(-width/2, height/2)
+                position = Vec(-width / 2, height / 2)
             else:
                 position = Vec(width / 2, height / 2)
         self.width = width
@@ -424,7 +427,7 @@ class DrawObject:
                 self.objects.pop(i)
                 return True
         return False
-    
+
     def popExact(self, obj):
         self.objects.remove(obj)
 
@@ -444,20 +447,20 @@ class DrawObject:
         assert isinstance(self.parent, DrawObject)
         self.parent.popExact(self)
 
-
     def callSignalAny(self, signalName: str, **kwargs) -> Any:
         if isinstance(self.parent, DrawObject):
             self.parent.callSignalAny(signalName, **kwargs)
 
+
 class Line(Shape):
     def __init__(
-        self, 
-        p1: Vec, 
-        p2: Vec, 
+        self,
+        p1: Vec,
+        p2: Vec,
         dashes: bool = False,
         arrowStart: bool = False,
         arrowEnd: bool = False,
-        **kwargs
+        **kwargs,
     ):
         self.p1 = p1
         self.p2 = p2
@@ -469,16 +472,21 @@ class Line(Shape):
     def _draw(self, anchor: Anchor):
         p1 = anchor.applyVec(self.p1)
         p2 = anchor.applyVec(self.p2)
-        drawLine(p1.x, app.height - p1.y, p2.x, app.height - p2.y, 
-                 fill = self.color, 
-                 lineWidth=self.borderWidth,
-                 dashes=self.dashes,
-                 arrowStart = self.arrowStart,
-                 arrowEnd = self.arrowEnd
+        drawLine(
+            p1.x,
+            app.height - p1.y,
+            p2.x,
+            app.height - p2.y,
+            fill=self.color,
+            lineWidth=self.borderWidth,
+            dashes=self.dashes,
+            arrowStart=self.arrowStart,
+            arrowEnd=self.arrowEnd,
         )
 
     def checkInside(self, x, y, anchor: Anchor):
         return False
+
 
 class Button(DrawObject):
     def checkHitsPress(self, x: float, y: float, anchor: Anchor):
