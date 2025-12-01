@@ -47,16 +47,25 @@ class Game(DrawObject):
     def changeTurn(self):
         if self.readyScreen.fading() or not self.readyScreen.done:
             return
+        if self.hasType(TechTree):
+            self.toggleTechTree()
         self.turn += 1
         self.turn %= len(self.players)
+        if self.turn == 0:
+            self.turnCount += 1
+            if self.turnCount == 51:
+                roadCount = self.board.getRoadCount(0), self.board.getRoadCount(1)
+                if roadCount[0] > roadCount[1]:
+                    self.callSignalAny("playerWin", id = 0)
+                elif roadCount[0] < roadCount[1]:
+                    self.callSignalAny("playerWin", id = 1)
+                else:
+                    assert False, "How did you guys draw the game"
+                return
+            self.HUD.setTurn(self.turnCount)
         self.board.changeTurn(self.turn, self.players[self.turn])
         self.HUD.changePlayer(self.players[self.turn])
         self.readyScreen.reset(self.players[self.turn].name, TEAM_COLORS[self.turn])
-        if self.turn == 0:
-            self.turnCount += 1
-            self.HUD.setTurn(self.turnCount)
-        if self.hasType(TechTree):
-            self.toggleTechTree()
 
     def toggleTechTree(self):
         self.board.deselectTile()
@@ -83,6 +92,8 @@ class Game(DrawObject):
             self.selectedScreen.anchor.scale += 0.02
         if "z" in keys:
             self.selectedScreen.anchor.scale -= 0.02
+        if "t" in keys:
+            self.players[self.turn].money += 10
 
     def tryBuy(self, techName: str | None = None , techCost: int | None = None) -> bool:
         assert techName != None and techCost != None
@@ -133,5 +144,6 @@ class Game(DrawObject):
                 assert isinstance(self.parent, DrawObject)
                 winnerId = kwargs.get("id", 0)
                 self.parent.callSignalAny("playerWin", playerName = self.players[winnerId].name, color = TEAM_COLORS[winnerId])
+                self.HUD.endTurnButton.hidden = True
             case _:
                 assert False, f"Signal not found: {signalName}"

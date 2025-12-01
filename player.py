@@ -41,11 +41,11 @@ ALL_TECHS = {
     },
     "Road Machine": {
         "dependencies": ["Engineer", "Mining"],
-        "cost": 15
+        "cost": 20
     },
     "Swords": {
         "dependencies": ["Mining"],
-        "cost": 15
+        "cost": 20
     },
     "Farming": {
         "dependencies": [],

@@ -123,7 +123,7 @@ class SwordUnit(Unit):
         super().__init__("sword", **kwargs)
 
     def defaultStat(self) -> UnitStats:
-        return UnitStats(15, 5, 2, 5, 3, 1, 2, 1, True)
+        return UnitStats(15, 5, 2, 5, 5, 1, 2, 1, True)
 
     def attackAnimation(self, direction: Vec, duration=0.1):
         meleeAttack(self, direction, duration)
@@ -143,7 +143,7 @@ class FaisalUnit(Unit):
         super().__init__("faisal", **kwargs)
 
     def defaultStat(self) -> UnitStats:
-        return UnitStats(30, 10, 4, 0, 10, 2, 9, 1, True)
+        return UnitStats(30, 15, 4, 0, 20, 2, 2, 2, True)
 
     def attackAnimation(self, direction: Vec, duration=0.1):
         meleeAttack(self, direction, duration)
@@ -177,7 +177,7 @@ class Engineer(Unit):
         super().__init__("engineer", **kwargs)
 
     def defaultStat(self) -> UnitStats:
-        return UnitStats(5, 1, 1, 0, 10, 1, 2, 1, True)
+        return UnitStats(5, 1, 1, 0, 10, 1, 3, 1, True)
 
     def attackAnimation(self, direction: Vec, duration=0.1):
         meleeAttack(self, direction, duration)
@@ -197,7 +197,7 @@ class Catapult(Unit):
         super().__init__("catapult", **kwargs)
 
     def defaultStat(self) -> UnitStats:
-        return UnitStats(5, 10, 0, 0, 10, 1, 2, 4, False)
+        return UnitStats(5, 10, 0, 0, 10, 1, 1, 4, False)
 
     def attackAnimation(self, direction: Vec, duration=0.3):
         self.changeDirection(direction)
