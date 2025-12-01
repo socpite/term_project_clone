@@ -4,7 +4,7 @@
 
 ## How to run
 
-Just run python main.py, with cmu-graphics installed
+Just run `python main.py`, with cmu-graphics installed
 
 ## Project Proposal
 
