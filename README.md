@@ -53,14 +53,3 @@ Implements longest path in a DAG and drawing graph on a plane.
 
 ### Video demo link
 https://youtu.be/NG3MXF4O6ZM
-
-### Credits:
-
-- Camel Sprite: Gemini (Nano Banana Pro)
-- Faisal Unit: Faisal (Sprite)
-- Moral support: Adam
-- Faisal Unit summon effect: Faisal, Sophia, Aadarsh
-- All other sprites: Minh Pham
-- All code: Minh Pham
-- Cmu-graphics: not me
-
